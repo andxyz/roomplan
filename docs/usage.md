@@ -17,6 +17,7 @@ Developers also use these tasks:
 |---|---|
 | `mise run test` | Run the tests |
 | `mise run lint_only` | Check the format of the code and run `go vet` |
+| `mise run check_wasm` | Build the plan and solver packages for `js/wasm` |
 
 ## Fish completion
 

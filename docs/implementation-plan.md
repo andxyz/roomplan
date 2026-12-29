@@ -123,8 +123,8 @@ Validation reports all problems of a file in one pass. The rules are:
 
 ## Solver
 
-`solver.Solve` takes the students, the hotels in order, the pair history and the seed. It returns the rooms of each
-hotel and the repeated pairs. It reads no file and no clock, so the same input always gives the same outcome.
+`solver.Solve` takes the plan and the pair history. It returns the rooms of each hotel and the repeated pairs. It
+reads no file and no clock, so the same input always gives the same outcome.
 
 ### Method
 
@@ -152,9 +152,9 @@ With the same students, seed and history, a change to hotel 3 does not change th
 - The solver sorts the students by name before the search. The order of the names in the file has no effect.
 - The search stops on a fixed count of restarts and has no time limit. A slow computer gives the same outcome.
 - The search uses no goroutines and does not range over a map.
-- `solver.Version` is a constant. A golden test holds the outcomes of the example plan. If a change alters an outcome,
-  that test fails, and the developer then raises `solver.Version` and updates the golden file. The history store saves
-  the version with each outcome.
+- `solver.Version` is a constant. A test holds the outcomes of a small plan. If a change alters an outcome, that test
+  fails, and the developer then raises `solver.Version` and updates the test. The history store saves the version with
+  each outcome.
 
 ### Limits
 
@@ -401,7 +401,8 @@ without other changes around them.
   - A change to hotel 3 keeps the outcomes of hotels 1 and 2.
   - A hotel with more beds than students puts each student in one room.
   - A pair in the history does not room together when a free choice exists.
-  - The golden file holds the outcomes of the example for one seed.
+  - 7 hotels with 7 rooms of 3 have no repeated pair for 20 seeds. This case needs the restarts.
+  - The test file holds the outcomes of a small plan for one seed.
 - A benchmark for the example.
 
 ### 4. `roomplan solve` with preview, reroll and export

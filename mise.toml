@@ -15,3 +15,7 @@ run = [
   'test -z "$(gofmt -l . | tee /dev/stderr)"',
   "go vet ./...",
 ]
+
+[tasks.check_wasm]
+description = "Build the packages that a later wasm preview needs"
+run = "GOOS=js GOARCH=wasm go build ./internal/plan ./internal/solver"
