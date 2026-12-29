@@ -65,7 +65,7 @@ func TestHelpListsCommands(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"completion", "setup", "solve", "template", "validate", "version"} {
+	for _, name := range []string{"completion", "history", "setup", "solve", "template", "validate", "version"} {
 		if !strings.Contains(out, "\n  "+name) {
 			t.Errorf("help does not list %q:\n%s", name, out)
 		}

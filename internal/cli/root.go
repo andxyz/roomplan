@@ -14,7 +14,7 @@ func NewRootCommand() *cobra.Command {
 		SilenceUsage: true,
 	}
 	root.CompletionOptions.SetDefaultShellCompDirective(cobra.ShellCompDirectiveNoFileComp)
-	root.AddCommand(newSetupCommand(), newSolveCommand(), newTemplateCommand(), newValidateCommand(), newVersionCommand())
+	root.AddCommand(newHistoryCommand(), newSetupCommand(), newSolveCommand(), newTemplateCommand(), newValidateCommand(), newVersionCommand())
 	return root
 }
 

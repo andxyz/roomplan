@@ -15,7 +15,7 @@ const Version = 1 // raise this when a change gives different rooms for the same
 type Hotel struct {
 	Name    string   `json:"name"`
 	Rooms   []Room   `json:"rooms"`
-	Repeats []Repeat `json:"repeats"`
+	Repeats []Repeat `json:"repeats,omitzero"` // nil for an outcome from the history store
 }
 
 type Room struct {

@@ -10,6 +10,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/andxyz/roomplan/internal/prompt"
+	"github.com/andxyz/roomplan/internal/store"
 )
 
 func addDBFlag(cmd *cobra.Command, db *string) {
@@ -19,6 +20,19 @@ func addDBFlag(cmd *cobra.Command, db *string) {
 
 func dbPath(flag, dir string) string {
 	return cmp.Or(flag, os.Getenv("ROOMPLAN_DB"), filepath.Join(dir, "roomplan.db"))
+}
+
+func readStore[T any](path string, read func(*store.Store) (T, error)) (T, error) {
+	var none T
+	if _, err := os.Stat(path); err != nil { // store.Open makes a file that does not exist
+		return none, err
+	}
+	s, err := store.Open(path)
+	if err != nil {
+		return none, err
+	}
+	defer s.Close()
+	return read(s)
 }
 
 func mayOpenStore(ask *prompt.Prompt, db string) (bool, error) {

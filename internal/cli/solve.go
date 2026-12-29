@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"strings"
 
@@ -103,16 +102,13 @@ type session struct {
 }
 
 func (s *session) readHistory() error {
-	if _, err := os.Stat(s.db); errors.Is(err, fs.ErrNotExist) {
+	pairs, err := readStore(s.db, func(history *store.Store) ([]store.PairCount, error) {
+		return history.PairCounts(s.plan.Month, s.plan.Name)
+	})
+	if errors.Is(err, fs.ErrNotExist) {
 		s.cmd.PrintErrln("There is no history store at", s.db)
 		return nil
 	}
-	history, err := store.Open(s.db)
-	if err != nil {
-		return err
-	}
-	defer history.Close()
-	pairs, err := history.PairCounts(s.plan.Month, s.plan.Name)
 	s.history = solver.History{}
 	for _, p := range pairs {
 		s.history[solver.NewPair(p.Students[0], p.Students[1])] = p.Times

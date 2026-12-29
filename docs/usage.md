@@ -65,7 +65,7 @@ The store is one SQLite file. Roomplan uses the first of these paths:
 
 1. The path after `--db`
 2. The path in the environment variable `ROOMPLAN_DB`
-3. `roomplan.db` in the folder of the plan file
+3. `roomplan.db` in the folder of the plan file. `setup` and `history` use the current folder.
 
 The name of a student must stay the same from trip to trip. Roomplan ignores the case and extra spaces, but `Sam` and
 `Samuel` are two students.
@@ -147,6 +147,16 @@ Print a CSV template. `-o <file>` writes the template to a new file.
 | Text file of students | One name per line. Roomplan ignores empty lines and lines that start with `#`. |
 
 In Excel, save the file as **CSV UTF-8**. The other CSV formats of Excel break letters such as `ë`.
+
+### `roomplan history`
+
+| Command | Effect |
+|---|---|
+| `roomplan history list` | List the saved trips with their IDs |
+| `roomplan history show <id>` | Show the rooms of one saved trip |
+| `roomplan history pairs [student]` | Show how many times each pair roomed together, for all students or for one student |
+
+`<Tab>` completes the IDs and the names of the students. Each command has the flags `--db <path>` and `--format json`.
 
 ### `roomplan validate <plan.toml>`
 
