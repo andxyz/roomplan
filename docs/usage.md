@@ -118,6 +118,23 @@ Type a letter and press Enter:
 Roomplan shows the menu only in a terminal. It prints one outcome and exits if you use `--save`, `--export` or
 `--format json`, or if you send the output to a file or a program. `roomplan solve -` reads the plan from standard input.
 
+### `roomplan template students|hotels`
+
+Print a CSV template. `-o <file>` writes the template to a new file.
+
+1. Run `roomplan template students -o students.csv`.
+2. In Google Sheets, select **File > Import > Upload** and select `students.csv`.
+3. Replace the example rows with your data. Keep the first row.
+4. Select **File > Download > Comma-separated values (.csv)**.
+
+| File | Format |
+|---|---|
+| CSV file of students | The first row has a `name` column. Roomplan ignores other columns. |
+| CSV file of hotels | The first row has the columns `hotel`, `room_size` and `room_count`. A hotel has one row for each room size. |
+| Text file of students | One name per line. Roomplan ignores empty lines and lines that start with `#`. |
+
+In Excel, save the file as **CSV UTF-8**. The other CSV formats of Excel break letters such as `ë`.
+
 ### `roomplan validate <plan.toml>`
 
 Check a plan file and show all its problems. Each student must be in the list one time, and each hotel must have a bed

@@ -323,7 +323,8 @@ Then `setup` writes the plan file with a new seed and prints the `roomplan solve
 | CSV file of hotels | A header row with the columns `hotel`, `room_size` and `room_count`. One row per room size of a hotel. |
 
 The CSV reader accepts what Google Sheets and Excel write: a byte order mark, CRLF line ends and quoted fields. It
-ignores the case of the header names.
+ignores the case of the header names. A file that is not UTF-8 is an error, because its accents would be wrong in the
+plan file.
 
 `roomplan template students` prints:
 
@@ -455,7 +456,7 @@ After this commit, a user with a hand-written plan file can use the tool from st
 - `roomplan template students|hotels`, with `-o <file>`.
 - Tests:
   - The readers accept a byte order mark, CRLF line ends, quoted commas, a header in capitals and extra columns.
-  - A missing `name` column, a duplicate name, and a `room_size` that is not a number are errors.
+  - A missing `name` column, a file that is not UTF-8, and a `room_size` that is not a number are errors.
   - The output of each template reads back through its reader.
 
 ### 8. `roomplan setup`
