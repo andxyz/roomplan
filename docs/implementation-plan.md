@@ -188,14 +188,17 @@ or the `ROOMPLAN_DB` environment variable sets a different path.
 
 | Table | Columns | Holds |
 |---|---|---|
-| `student` | `id`, `name` | One row per student name. The name is unique, and the comparison ignores case. |
+| `student` | `id`, `name`, `name_key` | One row per student. `name_key` is the name in lower case without extra spaces, and it is unique. |
 | `outcome` | `id`, `plan_month`, `plan_name`, `seed`, `solver_version`, `saved_at` | One saved outcome per plan |
 | `hotel` | `id`, `outcome_id`, `position`, `name` | The hotels of an outcome, in plan order |
 | `room` | `id`, `hotel_id`, `position`, `size` | The rooms of a hotel |
 | `room_student` | `room_id`, `student_id` | The students in a room |
 
-The store has no pair table. The view `pair_count` counts, for each two students, the rooms that they shared. It reads
-`room_student`, so the pairs cannot differ from the saved rooms.
+The store has no pair table. The view `pair_count` counts, for each outcome and each two students, the rooms that they
+shared. It reads `room_student`, so the pairs cannot differ from the saved rooms.
+
+The store makes `name_key` in Go with the function that the plan validation uses. `COLLATE NOCASE` of SQLite ignores the
+case of the letters `A-Z` only, so `Zoë` and `ZOË` would be two students.
 
 `PRAGMA user_version` holds the schema version. `store.Open` makes the file if necessary and applies each missing
 migration in one transaction. The connection string sets `_pragma=foreign_keys(1)`, so each pooled connection enforces
@@ -420,7 +423,7 @@ After this commit, a user with a hand-written plan file can use the tool from st
 
 ### 5. History store
 
-- `internal/store`: `Open` with the migrations, `SaveOutcome`, `PairCounts`, `Outcomes` and `Outcome`.
+- `internal/store`: `Open` with the migrations, `SaveOutcome`, `PairCounts` and `Outcomes`.
 - The schema and the `pair_count` view.
 - Adds `modernc.org/sqlite`. The `go.sum` changes of the driver stay in this commit.
 - Tests, each on a database in `t.TempDir()`:
@@ -429,7 +432,8 @@ After this commit, a user with a hand-written plan file can use the tool from st
   - Two outcomes with a shared pair give a count of 2 for that pair.
   - A new save of the same plan replaces the earlier outcome and its rooms.
   - `PairCounts` leaves out the plan that the caller names.
-  - `Ada` and `ADA` are one student.
+  - `Zoë` and `ZOË` are one student.
+  - A save that fails keeps the earlier outcome.
 
 ### 6. Save outcome and solve with history
 
