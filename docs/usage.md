@@ -127,9 +127,21 @@ Type a letter and press Enter:
 | `--format json` | Print the outcome as JSON |
 | `--db <path>` | Use this file as the history store |
 | `--no-history` | Do not read or write the history store |
+| `--from <n>` | Keep the saved rooms of the hotels before hotel `n` |
 
 Roomplan shows the menu only in a terminal. It prints one outcome and exits if you use `--save`, `--export` or
 `--format json`, or if you send the output to a file or a program. `roomplan solve -` reads the plan from standard input.
+
+#### Change the plan in the middle of a trip
+
+Use `--from` when the students or the rooms change after the first hotel. For example, a student goes home after hotel 1:
+
+1. Remove the name of the student from the plan file.
+2. Run `roomplan solve <plan.toml> --from 2`.
+3. Save the outcome.
+
+Roomplan keeps the saved rooms of hotel 1 and makes new rooms for hotel 2 and the later hotels. Without `--from`, the
+save replaces the rooms of hotel 1, and the history then holds rooms that no student slept in.
 
 ### `roomplan template students|hotels`
 

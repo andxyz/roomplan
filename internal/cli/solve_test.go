@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -276,5 +277,44 @@ func TestRerollKeepsTheStore(t *testing.T) {
 	}
 	if after, err := os.ReadFile(db); err != nil || !slices.Equal(after, before) {
 		t.Errorf("the session changed the store, error %v", err)
+	}
+}
+
+func TestSolveFrom(t *testing.T) {
+	path := copyExample(t)
+	db := filepath.Join(filepath.Dir(path), "roomplan.db")
+	if _, _, err := run(t, "solve", path, "--from", "2"); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("without a store: got error %v, want fs.ErrNotExist", err)
+	}
+	solveAndSave(t, path)
+	before := savedOutcomes(t, db)[0].Hotels
+
+	text, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	withoutAvery := strings.Replace(string(text), "  \"Avery\",\n", "", 1)
+	if err := os.WriteFile(path, []byte(withoutAvery), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	solveAndSave(t, path, "--from", "2", "--reroll")
+	after := savedOutcomes(t, db)[0].Hotels
+	if !reflect.DeepEqual(after[0], before[0]) {
+		t.Errorf("got hotel 1 %v, want %v", after[0], before[0])
+	}
+	for _, h := range after[1:] {
+		for _, r := range h.Rooms {
+			if slices.Contains(r.Students, "Avery") {
+				t.Errorf("%s: Avery is in room %d", h.Name, r.Position)
+			}
+		}
+	}
+
+	if _, _, err := run(t, "solve", path, "--from", "4"); err == nil || !strings.Contains(err.Error(), "hotels 1 to 3") {
+		t.Errorf("--from 4: got error %v", err)
+	}
+	other := strings.Replace(withoutAvery, "Winter trip", "Spring trip", 1)
+	if _, _, err := runWithInput(t, other, "solve", "-", "--db", db, "--from", "2"); err == nil || !strings.Contains(err.Error(), "does not have the rooms") {
+		t.Errorf("plan without a saved outcome: got error %v", err)
 	}
 }

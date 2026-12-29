@@ -113,6 +113,25 @@ func TestChangeToALaterHotelKeepsTheEarlierHotels(t *testing.T) {
 	}
 }
 
+func TestKeptHotel(t *testing.T) {
+	p := example(t)
+	before := Solve(p, nil)
+	if !reflect.DeepEqual(Solve(p, nil, before[0]), before) {
+		t.Error("the same plan with hotel 1 kept gives different rooms")
+	}
+	p.Students = p.Students[1:]
+	after := Solve(p, nil, before[0])
+	if !reflect.DeepEqual(after[0], before[0]) {
+		t.Errorf("got hotel 1 %v, want %v", after[0], before[0])
+	}
+	checkEachStudentHasOneBed(t, p, after[1:])
+	for _, h := range after {
+		if len(h.Repeats) > 0 {
+			t.Errorf("%s: got repeats %v", h.Name, h.Repeats)
+		}
+	}
+}
+
 func TestHistoryKeepsPairsApart(t *testing.T) {
 	tests := []struct {
 		name    string

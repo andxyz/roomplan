@@ -38,13 +38,16 @@ func NewPair(a, b string) Pair {
 	return Pair{min(a, b), max(a, b)}
 }
 
-func Solve(p *plan.Plan, history History) []Hotel {
+func Solve(p *plan.Plan, history History, kept ...Hotel) []Hotel { // kept holds the first hotels, whose rooms do not change
 	together := History{}
 	maps.Copy(together, history)
 	students := slices.Sorted(slices.Values(p.Students)) // the order of the names in the file has no effect
-	var hotels []Hotel
-	for i, h := range p.Hotels {
-		seed := sha256.Sum256(fmt.Appendf(nil, "%s %d", p.Seed, i+1))
+	hotels := slices.Clone(kept)
+	for i := range hotels {
+		hotels[i].Repeats = together.add(hotels[i].Rooms)
+	}
+	for i, h := range p.Hotels[len(kept):] {
+		seed := sha256.Sum256(fmt.Appendf(nil, "%s %d", p.Seed, len(kept)+i+1))
 		hotel := Hotel{Name: h.Name, Rooms: fillRooms(students, h, together, rand.New(rand.NewChaCha8(seed)))}
 		hotel.Repeats = together.add(hotel.Rooms)
 		hotels = append(hotels, hotel)

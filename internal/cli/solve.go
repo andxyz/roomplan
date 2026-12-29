@@ -6,6 +6,7 @@ import (
 	"io"
 	"io/fs"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -19,6 +20,7 @@ import (
 func newSolveCommand() *cobra.Command {
 	var seed, db string
 	var reroll, save, export, noHistory, asJSON bool
+	var from int
 	cmd := &cobra.Command{
 		Use:               "solve <plan.toml>",
 		Short:             "Put the students of a plan into rooms",
@@ -43,6 +45,11 @@ func newSolveCommand() *cobra.Command {
 			if !noHistory {
 				s.db = dbPath(db, s.dir)
 				if err := s.readHistory(); err != nil {
+					return err
+				}
+			}
+			if from != 1 {
+				if err := s.keepHotelsBefore(from); err != nil {
 					return err
 				}
 			}
@@ -75,9 +82,11 @@ func newSolveCommand() *cobra.Command {
 	cmd.Flags().BoolVar(&reroll, "reroll", false, "use a new random seed")
 	cmd.Flags().BoolVar(&save, "save", false, "save the outcome to the history store")
 	cmd.Flags().BoolVar(&export, "export", false, "write the plan file with the seed of this outcome")
+	cmd.Flags().IntVar(&from, "from", 1, "keep the saved rooms of the hotels before this hotel number")
 	cmd.Flags().BoolVar(&noHistory, "no-history", false, "do not read or write the history store")
 	cmd.MarkFlagsMutuallyExclusive("seed", "reroll")
 	cmd.MarkFlagsMutuallyExclusive("save", "no-history")
+	cmd.MarkFlagsMutuallyExclusive("from", "no-history")
 	addDBFlag(cmd, &db)
 	addFormatFlag(cmd, &asJSON)
 	return cmd
@@ -97,6 +106,7 @@ type session struct {
 	dir     string
 	db      string // empty with --no-history
 	history solver.History
+	kept    []solver.Hotel
 	hotels  []solver.Hotel
 	saved   bool
 }
@@ -116,8 +126,24 @@ func (s *session) readHistory() error {
 	return err
 }
 
+func (s *session) keepHotelsBefore(from int) error {
+	if from < 1 || from > len(s.plan.Hotels) {
+		return fmt.Errorf("--from is %d, but the plan has hotels 1 to %d", from, len(s.plan.Hotels))
+	}
+	outcomes, err := readStore(s.db, (*store.Store).Outcomes)
+	if err != nil {
+		return err
+	}
+	i := slices.IndexFunc(outcomes, func(o store.Outcome) bool { return o.Month == s.plan.Month && o.Name == s.plan.Name })
+	if i < 0 || len(outcomes[i].Hotels) < from-1 {
+		return fmt.Errorf("--from is %d, but the history store does not have the rooms of the hotels before it", from)
+	}
+	s.kept = outcomes[i].Hotels[:from-1]
+	return nil
+}
+
 func (s *session) solve() {
-	s.hotels = solver.Solve(s.plan, s.history)
+	s.hotels = solver.Solve(s.plan, s.history, s.kept...)
 }
 
 func (s *session) interact() error {
