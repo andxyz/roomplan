@@ -26,7 +26,43 @@ roomplan completion fish > ~/.config/fish/completions/roomplan.fish
 
 Open a new shell. Then `roomplan <Tab>` shows the commands. `roomplan completion --help` lists the other shells.
 
+## Plan file
+
+A plan file describes one trip: the students, and the rooms of each hotel in trip order. `testdata/example.toml` is a
+complete example.
+
+```toml
+schema = 1
+name = "Winter trip"
+month = "2027-01"
+seed = "k7m2xq"
+students = [
+  "Avery",
+  "Blake",
+  "Casey",
+]
+
+[[hotels]]
+name = "First hotel"
+
+[[hotels.rooms]]
+size = 2
+count = 1
+
+[[hotels.rooms]]
+size = 1
+count = 1
+```
+
+This hotel has 1 room for 2 students and 1 room for 1 student. The seed sets the random choices. It has 6 characters
+from `a-z` and `0-9`.
+
 ## Commands
+
+### `roomplan validate <plan.toml>`
+
+Check a plan file and show all its problems. Each student must be in the list one time, and each hotel must have a bed
+for each student.
 
 ### `roomplan version`
 

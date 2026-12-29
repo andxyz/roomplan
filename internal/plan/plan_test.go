@@ -1,0 +1,127 @@
+package plan
+
+import (
+	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+)
+
+func validPlan() *Plan {
+	return &Plan{
+		Schema:   1,
+		Name:     "Winter trip",
+		Month:    "2027-01",
+		Seed:     "k7m2xq",
+		Students: Students{"Avery", `Zoë "Zed" O'Neil`, "Blake"},
+		Hotels: []Hotel{
+			{Name: "First hotel", Rooms: []Rooms{{Size: 2, Count: 1}, {Size: 1, Count: 1}}},
+			{Name: "Second hotel", Rooms: []Rooms{{Size: 4, Count: 1}}},
+		},
+	}
+}
+
+func TestSaveAndLoadGiveTheSamePlan(t *testing.T) {
+	want := validPlan()
+	path := filepath.Join(t.TempDir(), want.FileName())
+	if err := want.Save(path, false); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+	text, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(text), "students = [\n  \"Avery\",\n") {
+		t.Errorf("the file does not have one student per line:\n%s", text)
+	}
+}
+
+func TestSaveReplacesAFileOnlyOnRequest(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "plan.toml")
+	if err := os.WriteFile(path, []byte(strings.Repeat("old text\n", 100)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := validPlan().Save(path, false); !errors.Is(err, fs.ErrExist) {
+		t.Errorf("got error %v, want fs.ErrExist", err)
+	}
+	if err := validPlan().Save(path, true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load(path); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestValidate(t *testing.T) {
+	if err := validPlan().Validate(); err != nil {
+		t.Fatalf("the valid plan has an error: %v", err)
+	}
+	tests := []struct {
+		name   string
+		change func(*Plan)
+		want   string
+	}{
+		{"schema", func(p *Plan) { p.Schema = 2 }, "schema is 2"},
+		{"trip name", func(p *Plan) { p.Name = " " }, "the trip has no name"},
+		{"month form", func(p *Plan) { p.Month = "2027-1" }, `month "2027-1"`},
+		{"month range", func(p *Plan) { p.Month = "2027-13" }, `month "2027-13"`},
+		{"seed length", func(p *Plan) { p.Seed = "k7m2x" }, `seed "k7m2x"`},
+		{"seed characters", func(p *Plan) { p.Seed = "K7M2XQ" }, `seed "K7M2XQ"`},
+		{"no students", func(p *Plan) { p.Students = nil }, "no students"},
+		{"same student", func(p *Plan) { p.Students[2] = " AVERY " }, `student " AVERY " is in the list more than once`},
+		{"no hotels", func(p *Plan) { p.Hotels = nil }, "no hotels"},
+		{"same hotel", func(p *Plan) { p.Hotels[1].Name = "First hotel" }, `hotel "First hotel" is in the plan more than once`},
+		{"room size", func(p *Plan) { p.Hotels[0].Rooms[1].Size = 0 }, "size 0 and count 1"},
+		{"room count", func(p *Plan) { p.Hotels[0].Rooms[1].Count = -1 }, "size 1 and count -1"},
+		{"too few beds", func(p *Plan) { p.Hotels[1].Rooms[0].Size = 2 }, `hotel "Second hotel" has 2 beds for 3 students`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := validPlan()
+			tt.change(p)
+			err := p.Validate()
+			if err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("got error %v, want %q", err, tt.want)
+			}
+		})
+	}
+}
+
+func TestReadReportsAllProblems(t *testing.T) {
+	_, err := Read(strings.NewReader("schema = 1\nname = \"Trip\"\nmonth = \"May\"\nseed = \"k7m2xq\"\nstudent = [\"Avery\"]\n"))
+	if err == nil {
+		t.Fatal("got no error")
+	}
+	for _, want := range []string{`unknown key "student"`, `month "May"`, "no students", "no hotels"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error does not contain %q:\n%v", want, err)
+		}
+	}
+}
+
+func TestReadShowsTheLineOfASyntaxError(t *testing.T) {
+	_, err := Read(strings.NewReader("schema = 1\nname = Winter\n"))
+	if err == nil || !strings.Contains(err.Error(), "line 2") {
+		t.Errorf("got error %v, want line 2", err)
+	}
+}
+
+func TestNewSeedIsValid(t *testing.T) {
+	p := validPlan()
+	for range 100 {
+		p.Seed = NewSeed()
+		if err := p.ValidateTrip(); err != nil || strings.ContainsAny(p.Seed, "ilou") {
+			t.Fatalf("seed %q: %v", p.Seed, err)
+		}
+	}
+}

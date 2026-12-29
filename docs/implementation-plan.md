@@ -111,6 +111,7 @@ The `BurntSushi/toml` encoder by default writes an array on one line.
 Validation reports all problems of a file in one pass. The rules are:
 
 - `schema` is 1.
+- `name` is not empty, because it identifies the plan in the history store.
 - `month` has the form `YYYY-MM`.
 - `seed` has 6 characters from `a-z` and `0-9`.
 - The plan has one student or more, and one hotel or more.
@@ -351,9 +352,9 @@ Roomplan adds these completions:
 
 | Position | Completes |
 |---|---|
-| Plan file argument of `solve` and `validate` | `.toml` files only |
+| Plan file argument of `solve` and `validate` | `.toml` files, or all files if no `.toml` file matches |
 | `--format` | `text`, `json` |
-| `--db` | `.db` files only |
+| `--db` | `.db` files, or all files if no `.db` file matches |
 | Argument of `template` | `students`, `hotels` |
 | Argument of `history show` | IDs of the saved outcomes |
 | Argument of `history pairs` | Student names from the history store |

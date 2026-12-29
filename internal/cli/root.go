@@ -13,7 +13,7 @@ func NewRootCommand() *cobra.Command {
 		Short:        "Decide which students share a hotel room on a school trip",
 		SilenceUsage: true,
 	}
-	root.AddCommand(newVersionCommand())
+	root.AddCommand(newValidateCommand(), newVersionCommand())
 	return root
 }
 
