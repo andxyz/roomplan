@@ -361,7 +361,7 @@ Roomplan adds these completions:
 ## Commits
 
 Each commit builds and passes `mise run test` and `mise run lint_only`. Each commit also adds its commands to
-`README.md`.
+`docs/usage.md`. `README.md` stays at a two-sentence outline and, from commit 6, a GIF.
 
 The solver comes early because it has the most risk. `setup` comes after the store because it offers to make the
 store. Commits 3 and 5 add a package with its tests and no command, so a reviewer can read the method and the schema
@@ -374,7 +374,7 @@ without other changes around them.
 - `mise.toml` with the Go version and the tasks `build`, `test` and `lint_only`. `lint_only` runs `gofmt -l` and
   `go vet`.
 - `.gitignore` for the binary, `*.db` and `*-roomplan_*.toml`.
-- `README.md` with the build steps and the fish completion install.
+- `docs/usage.md` with the build steps and the fish completion install.
 - Tests: `roomplan --help` lists the commands. `roomplan completion fish` prints a script.
 - Check by hand: `roomplan completion fish | source`, then `roomplan <Tab>`.
 
@@ -434,6 +434,7 @@ After this commit, a user with a hand-written plan file can use the tool from st
 - The key `s`, the offer to make the store, and the offer to export after a save.
 - The flags `--save`, `--db` and `--no-history`, and the `ROOMPLAN_DB` variable.
 - The text output names each repeated pair and how many times the pair roomed together before.
+- A GIF in `README.md` that shows `roomplan solve` on the example.
 - Tests:
   - The test saves plan A. Plan B has the same students, and its outcome has no pair from plan A.
   - A session with `r`, `r`, `q` leaves the store file unchanged.
