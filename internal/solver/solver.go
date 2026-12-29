@@ -13,20 +13,20 @@ import (
 const Version = 1 // raise this when a change gives different rooms for the same plan and history
 
 type Hotel struct {
-	Name    string
-	Rooms   []Room
-	Repeats []Repeat
+	Name    string   `json:"name"`
+	Rooms   []Room   `json:"rooms"`
+	Repeats []Repeat `json:"repeats"`
 }
 
 type Room struct {
-	Position int
-	Size     int
-	Students []string
+	Position int      `json:"position"`
+	Size     int      `json:"size"`
+	Students []string `json:"students"`
 }
 
 type Repeat struct {
-	Students    [2]string
-	TimesBefore int
+	Students    [2]string `json:"students"`
+	TimesBefore int       `json:"times_before"`
 }
 
 type Pair [2]string

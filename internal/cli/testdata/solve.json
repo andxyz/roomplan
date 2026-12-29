@@ -1,0 +1,250 @@
+{
+  "schema": 1,
+  "seed": "k7m2xq",
+  "solver_version": 1,
+  "hotels": [
+    {
+      "name": "First hotel",
+      "rooms": [
+        {
+          "position": 1,
+          "size": 2,
+          "students": [
+            "Indigo",
+            "Morgan"
+          ]
+        },
+        {
+          "position": 2,
+          "size": 2,
+          "students": [
+            "Kai",
+            "Winter"
+          ]
+        },
+        {
+          "position": 3,
+          "size": 2,
+          "students": [
+            "Devon",
+            "Jordan"
+          ]
+        },
+        {
+          "position": 4,
+          "size": 2,
+          "students": [
+            "Harper",
+            "Oakley"
+          ]
+        },
+        {
+          "position": 5,
+          "size": 2,
+          "students": [
+            "Emery",
+            "Riley"
+          ]
+        },
+        {
+          "position": 6,
+          "size": 2,
+          "students": [
+            "Avery",
+            "Gray"
+          ]
+        },
+        {
+          "position": 7,
+          "size": 2,
+          "students": [
+            "Blake",
+            "Taylor"
+          ]
+        },
+        {
+          "position": 8,
+          "size": 2,
+          "students": [
+            "Casey",
+            "Logan"
+          ]
+        },
+        {
+          "position": 9,
+          "size": 2,
+          "students": [
+            "Finley",
+            "Sage"
+          ]
+        },
+        {
+          "position": 10,
+          "size": 2,
+          "students": [
+            "Noel",
+            "Parker"
+          ]
+        },
+        {
+          "position": 11,
+          "size": 1,
+          "students": [
+            "Quinn"
+          ]
+        }
+      ],
+      "repeats": []
+    },
+    {
+      "name": "Second hotel",
+      "rooms": [
+        {
+          "position": 1,
+          "size": 2,
+          "students": [
+            "Jordan",
+            "Morgan"
+          ]
+        },
+        {
+          "position": 2,
+          "size": 2,
+          "students": [
+            "Indigo",
+            "Kai"
+          ]
+        },
+        {
+          "position": 3,
+          "size": 2,
+          "students": [
+            "Harper",
+            "Logan"
+          ]
+        },
+        {
+          "position": 4,
+          "size": 2,
+          "students": [
+            "Avery",
+            "Parker"
+          ]
+        },
+        {
+          "position": 5,
+          "size": 2,
+          "students": [
+            "Oakley",
+            "Quinn"
+          ]
+        },
+        {
+          "position": 6,
+          "size": 2,
+          "students": [
+            "Noel",
+            "Sage"
+          ]
+        },
+        {
+          "position": 7,
+          "size": 3,
+          "students": [
+            "Blake",
+            "Finley",
+            "Riley"
+          ]
+        },
+        {
+          "position": 8,
+          "size": 3,
+          "students": [
+            "Casey",
+            "Devon",
+            "Taylor"
+          ]
+        },
+        {
+          "position": 9,
+          "size": 3,
+          "students": [
+            "Emery",
+            "Gray",
+            "Winter"
+          ]
+        }
+      ],
+      "repeats": []
+    },
+    {
+      "name": "Third hotel",
+      "rooms": [
+        {
+          "position": 1,
+          "size": 3,
+          "students": [
+            "Emery",
+            "Oakley",
+            "Parker"
+          ]
+        },
+        {
+          "position": 2,
+          "size": 3,
+          "students": [
+            "Casey",
+            "Quinn",
+            "Riley"
+          ]
+        },
+        {
+          "position": 3,
+          "size": 3,
+          "students": [
+            "Finley",
+            "Gray",
+            "Jordan"
+          ]
+        },
+        {
+          "position": 4,
+          "size": 3,
+          "students": [
+            "Avery",
+            "Kai",
+            "Taylor"
+          ]
+        },
+        {
+          "position": 5,
+          "size": 3,
+          "students": [
+            "Blake",
+            "Indigo",
+            "Sage"
+          ]
+        },
+        {
+          "position": 6,
+          "size": 3,
+          "students": [
+            "Devon",
+            "Harper",
+            "Morgan"
+          ]
+        },
+        {
+          "position": 7,
+          "size": 3,
+          "students": [
+            "Logan",
+            "Noel",
+            "Winter"
+          ]
+        }
+      ],
+      "repeats": []
+    }
+  ]
+}

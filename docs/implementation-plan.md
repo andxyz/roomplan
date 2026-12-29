@@ -244,12 +244,12 @@ roomplan version                            Print the version
 
 `roomplan solve -` reads the plan from standard input.
 
-`solve` asks questions only when standard input is a terminal and the format is `text`. In all other cases it prints
-one outcome and exits, so a script or the later app can call it.
+`solve` asks questions only when standard input and standard output are a terminal and the format is `text`. With
+`--save` or `--export` it does that action and asks nothing. Without questions it prints one outcome and exits,
+so a script or the later app can call it.
 
 ```text
 $ roomplan solve 2027-01-roomplan_k7m2xq.toml
-
 Seed k7m2xq
 
 First hotel
@@ -270,7 +270,8 @@ Repeated pairs: none
 | `e` | Write the plan file with the current seed. Save nothing to the history store. |
 | `q` | Exit. Save nothing. |
 
-The export writes `<month>-roomplan_<seed>.toml` next to the plan file. It asks before it replaces a file.
+The export writes `<month>-roomplan_<seed>.toml` next to the plan file. The menu asks before it replaces a file.
+`--export` cannot ask, so it stops with an error if the file exists.
 
 With `--format json`, the output is one JSON object:
 

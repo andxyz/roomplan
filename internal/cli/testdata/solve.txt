@@ -1,0 +1,36 @@
+Seed k7m2xq
+
+First hotel
+  Room 1 (2)    Indigo, Morgan
+  Room 2 (2)    Kai, Winter
+  Room 3 (2)    Devon, Jordan
+  Room 4 (2)    Harper, Oakley
+  Room 5 (2)    Emery, Riley
+  Room 6 (2)    Avery, Gray
+  Room 7 (2)    Blake, Taylor
+  Room 8 (2)    Casey, Logan
+  Room 9 (2)    Finley, Sage
+  Room 10 (2)   Noel, Parker
+  Room 11 (1)   Quinn
+
+Second hotel
+  Room 1 (2)    Jordan, Morgan
+  Room 2 (2)    Indigo, Kai
+  Room 3 (2)    Harper, Logan
+  Room 4 (2)    Avery, Parker
+  Room 5 (2)    Oakley, Quinn
+  Room 6 (2)    Noel, Sage
+  Room 7 (3)    Blake, Finley, Riley
+  Room 8 (3)    Casey, Devon, Taylor
+  Room 9 (3)    Emery, Gray, Winter
+
+Third hotel
+  Room 1 (3)    Emery, Oakley, Parker
+  Room 2 (3)    Casey, Quinn, Riley
+  Room 3 (3)    Finley, Gray, Jordan
+  Room 4 (3)    Avery, Kai, Taylor
+  Room 5 (3)    Blake, Indigo, Sage
+  Room 6 (3)    Devon, Harper, Morgan
+  Room 7 (3)    Logan, Noel, Winter
+
+Repeated pairs: none

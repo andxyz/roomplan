@@ -13,7 +13,8 @@ func NewRootCommand() *cobra.Command {
 		Short:        "Decide which students share a hotel room on a school trip",
 		SilenceUsage: true,
 	}
-	root.AddCommand(newValidateCommand(), newVersionCommand())
+	root.CompletionOptions.SetDefaultShellCompDirective(cobra.ShellCompDirectiveNoFileComp)
+	root.AddCommand(newSolveCommand(), newValidateCommand(), newVersionCommand())
 	return root
 }
 

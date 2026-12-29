@@ -60,6 +60,46 @@ from `a-z` and `0-9`.
 
 ## Commands
 
+### `roomplan solve <plan.toml>`
+
+Put the students into the rooms of each hotel. The same plan and the same seed always give the same rooms.
+
+```text
+$ roomplan solve testdata/example.toml
+Seed k7m2xq
+
+First hotel
+  Room 1 (2)    Indigo, Morgan
+  Room 2 (2)    Kai, Winter
+  ...
+  Room 11 (1)   Quinn
+
+Repeated pairs: none
+
+[r] Reroll   [e] Export plan file   [q] Quit:
+```
+
+`Room 1 (2)` is room 1, with 2 beds. A repeated pair is two students who room together again. Roomplan repeats a pair
+only when it finds no better choice, and it lists each repeated pair with its hotel.
+
+Type a letter and press Enter:
+
+| Key | Effect |
+|---|---|
+| `r` | Use a new seed and show the new rooms |
+| `e` | Write the plan file with the current seed, for example `2027-01-roomplan_k7m2xq.toml`, next to the plan file |
+| `q` | Quit |
+
+| Flag | Effect |
+|---|---|
+| `--seed <seed>` | Use this seed in place of the seed in the plan file |
+| `--reroll` | Use a new random seed |
+| `--export` | Write the plan file with the seed of this outcome |
+| `--format json` | Print the outcome as JSON |
+
+Roomplan shows the menu only in a terminal. It prints one outcome and exits if you use `--export` or `--format json`, or
+if you send the output to a file or a program. `roomplan solve -` reads the plan from standard input.
+
 ### `roomplan validate <plan.toml>`
 
 Check a plan file and show all its problems. Each student must be in the list one time, and each hotel must have a bed
