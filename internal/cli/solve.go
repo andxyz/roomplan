@@ -166,9 +166,8 @@ func (s *session) interact() error {
 }
 
 func (s *session) save() error {
-	if _, err := os.Stat(s.db); errors.Is(err, fs.ErrNotExist) && s.prompt != nil {
-		create, err := s.prompt.Confirm("Make the history store " + s.db + "?")
-		if !create {
+	if s.prompt != nil {
+		if open, err := mayOpenStore(s.prompt, s.db); !open {
 			return err
 		}
 	}

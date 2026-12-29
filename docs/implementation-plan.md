@@ -305,14 +305,15 @@ Exit code 0 means success. Exit code 1 means failure, with the messages on stand
 `setup` needs a terminal. It asks for these items in order:
 
 1. The trip name and the month. The default month is the current month.
-2. The students: from a text file, from a CSV file, or typed one name per line. `setup` shows the count and each
-   duplicate name, and it asks again if the list is not valid.
+2. The students: from a text file, from a CSV file, or typed one name per line. `setup` shows the count. It asks again
+   for a file with a duplicate name, and it refuses a typed name that is a duplicate.
 3. The hotels: typed, or from a CSV file. A typed hotel has a name and its rooms, for example `10x2 1x1` for 10 rooms
    of 2 and 1 room of 1. `setup` shows the beds and the students of each hotel, and it asks again if the beds are too
    few.
-4. The history store. If `roomplan.db` does not exist in the current folder, `setup` offers to make it.
 
-Then `setup` writes the plan file with a new seed and prints the `roomplan solve` command for it.
+Then `setup` writes the plan file with a new seed. After that, it offers to make the history store if the store does not
+exist, and it prints the `roomplan solve` command for the plan file. The plan file comes first, so that an error in the
+store does not lose the answers.
 
 ### Import formats and templates
 

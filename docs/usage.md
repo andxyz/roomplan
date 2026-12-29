@@ -74,6 +74,19 @@ The name of a student must stay the same from trip to trip. Roomplan ignores the
 
 ## Commands
 
+### `roomplan setup`
+
+Answer questions about a trip. `setup` then writes the plan file to the current folder and shows the `solve` command for
+it. This is the easiest way to make a plan file. It asks for:
+
+1. The name and the month of the trip.
+2. The students. Type the path of a CSV or text file, or type the names.
+3. The hotels. Type the path of a CSV file, or type each hotel with its rooms. `10x2 1x1` is 10 rooms of 2 and 1 room
+   of 1.
+4. The history store, if it does not exist.
+
+`setup` shows a problem immediately and asks again. `roomplan template` makes the CSV files.
+
 ### `roomplan solve <plan.toml>`
 
 Put the students into the rooms of each hotel. The same plan and the same seed always give the same rooms.
