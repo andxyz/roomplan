@@ -58,11 +58,11 @@ func Read(r io.Reader) (*Plan, error) {
 	if err != nil {
 		return nil, err
 	}
-	var unknown []error
+	var problems []error
 	for _, key := range meta.Undecoded() {
-		unknown = append(unknown, fmt.Errorf("unknown key %q", key))
+		problems = append(problems, fmt.Errorf("unknown key %q", key))
 	}
-	if err := errors.Join(errors.Join(unknown...), p.Validate()); err != nil {
+	if err := errors.Join(append(problems, p.Validate())...); err != nil {
 		return nil, err
 	}
 	return &p, nil

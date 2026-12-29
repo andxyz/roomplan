@@ -54,7 +54,7 @@ func TestSetupWithTypedAnswers(t *testing.T) {
 		`month "January" does not have the form YYYY-MM`,
 		`student "avery" is in the list more than once`,
 		`hotel "First hotel" has 2 beds for 3 students`,
-		`"one" does not have the form 10x2`,
+		`hotel "First hotel" has a room with size 0 and count 0`,
 	} {
 		if !strings.Contains(out, problem) {
 			t.Errorf("output does not contain %q:\n%s", problem, out)

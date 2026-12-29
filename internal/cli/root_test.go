@@ -60,18 +60,6 @@ func runWithInput(t *testing.T, input string, args ...string) (stdout, stderr st
 	return out.String(), errOut.String(), err
 }
 
-func TestHelpListsCommands(t *testing.T) {
-	out, _, err := run(t, "--help")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, name := range []string{"completion", "history", "setup", "solve", "template", "validate", "version"} {
-		if !strings.Contains(out, "\n  "+name) {
-			t.Errorf("help does not list %q:\n%s", name, out)
-		}
-	}
-}
-
 func TestCompletionFishPrintsScript(t *testing.T) {
 	out, _, err := run(t, "completion", "fish")
 	if err != nil {

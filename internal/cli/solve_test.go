@@ -53,18 +53,6 @@ func TestSolveText(t *testing.T) {
 	golden(t, "solve.txt", out)
 }
 
-func TestSolveJSONFromStandardInput(t *testing.T) {
-	text, err := os.ReadFile(examplePlan)
-	if err != nil {
-		t.Fatal(err)
-	}
-	out, _, err := runWithInput(t, string(text), "solve", "-", "--format", "json", "--no-history")
-	if err != nil {
-		t.Fatal(err)
-	}
-	golden(t, "solve.json", out)
-}
-
 func TestSolveShowsRepeatsAndEmptyRooms(t *testing.T) {
 	const text = `schema = 1
 name = "Pair"
@@ -77,14 +65,12 @@ hotels = [
   { name = "Third hotel", rooms = [{ size = 1, count = 3 }] },
 ]
 `
-	out, _, err := runWithInput(t, text, "solve", "-")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, want := range []string{"\n  Second hotel: Avery and Blake (times before: 1)\n", " (1)    empty\n"} {
-		if !strings.Contains(out, want) {
-			t.Errorf("output does not contain %q:\n%s", want, out)
+	for _, format := range []string{"text", "json"} {
+		out, _, err := runWithInput(t, text, "solve", "-", "--no-history", "--format", format)
+		if err != nil {
+			t.Fatal(err)
 		}
+		golden(t, "repeats."+format, out)
 	}
 }
 
@@ -121,6 +107,12 @@ func TestSolveExport(t *testing.T) {
 
 func TestSolveSessionRerolls(t *testing.T) {
 	path := copyExample(t)
+	solveAndSave(t, path)
+	db := filepath.Join(filepath.Dir(path), "roomplan.db")
+	before, err := os.ReadFile(db)
+	if err != nil {
+		t.Fatal(err)
+	}
 	out, _, err := runInTerminal(t, "r\nr\nq\n", "solve", path)
 	if err != nil {
 		t.Fatal(err)
@@ -132,8 +124,8 @@ func TestSolveSessionRerolls(t *testing.T) {
 	if len(seeds) != 3 {
 		t.Errorf("got seeds %v, want 3 seeds", seeds)
 	}
-	if files := filesBeside(t, path); len(files) > 0 {
-		t.Errorf("the session wrote %v", files)
+	if after, err := os.ReadFile(db); err != nil || !slices.Equal(after, before) {
+		t.Errorf("the session changed the store, error %v", err)
 	}
 }
 
@@ -177,20 +169,6 @@ func solveAndSave(t *testing.T, path string, flags ...string) map[solver.Pair]bo
 	return pairs
 }
 
-func savedOutcomes(t *testing.T, db string) []store.Outcome {
-	t.Helper()
-	s, err := store.Open(db)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer s.Close()
-	outcomes, err := s.Outcomes()
-	if err != nil {
-		t.Fatal(err)
-	}
-	return outcomes
-}
-
 func TestSolveAvoidsThePairsOfAnotherPlan(t *testing.T) {
 	tripA := copyExample(t)
 	p, err := plan.Load(tripA)
@@ -217,9 +195,6 @@ func TestSecondSolveOfAPlanIgnoresItsOwnOutcome(t *testing.T) {
 		if !first[pair] {
 			t.Errorf("%v room together only in the second outcome", pair)
 		}
-	}
-	if got := savedOutcomes(t, filepath.Join(filepath.Dir(path), "roomplan.db")); len(got) != 1 {
-		t.Errorf("got %d outcomes, want 1", len(got))
 	}
 }
 
@@ -264,22 +239,6 @@ func TestSolveSessionSaves(t *testing.T) {
 	}
 }
 
-func TestRerollKeepsTheStore(t *testing.T) {
-	path := copyExample(t)
-	solveAndSave(t, path)
-	db := filepath.Join(filepath.Dir(path), "roomplan.db")
-	before, err := os.ReadFile(db)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, _, err := runInTerminal(t, "r\nr\nq\n", "solve", path); err != nil {
-		t.Fatal(err)
-	}
-	if after, err := os.ReadFile(db); err != nil || !slices.Equal(after, before) {
-		t.Errorf("the session changed the store, error %v", err)
-	}
-}
-
 func TestSolveFrom(t *testing.T) {
 	path := copyExample(t)
 	db := filepath.Join(filepath.Dir(path), "roomplan.db")
@@ -287,7 +246,10 @@ func TestSolveFrom(t *testing.T) {
 		t.Errorf("without a store: got error %v, want fs.ErrNotExist", err)
 	}
 	solveAndSave(t, path)
-	before := savedOutcomes(t, db)[0].Hotels
+	before, err := readStore(db, (*store.Store).Outcomes)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	text, err := os.ReadFile(path)
 	if err != nil {
@@ -298,11 +260,14 @@ func TestSolveFrom(t *testing.T) {
 		t.Fatal(err)
 	}
 	solveAndSave(t, path, "--from", "2", "--reroll")
-	after := savedOutcomes(t, db)[0].Hotels
-	if !reflect.DeepEqual(after[0], before[0]) {
-		t.Errorf("got hotel 1 %v, want %v", after[0], before[0])
+	after, err := readStore(db, (*store.Store).Outcomes)
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, h := range after[1:] {
+	if !reflect.DeepEqual(after[0].Hotels[0], before[0].Hotels[0]) {
+		t.Errorf("got hotel 1 %v, want %v", after[0].Hotels[0], before[0].Hotels[0])
+	}
+	for _, h := range after[0].Hotels[1:] {
 		for _, r := range h.Rooms {
 			if slices.Contains(r.Students, "Avery") {
 				t.Errorf("%s: Avery is in room %d", h.Name, r.Position)

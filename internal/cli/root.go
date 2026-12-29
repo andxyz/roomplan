@@ -24,11 +24,9 @@ func newVersionCommand() *cobra.Command {
 		Short: "Print the version",
 		Args:  cobra.NoArgs,
 		Run: func(cmd *cobra.Command, _ []string) {
-			version := "unknown"
 			if info, ok := debug.ReadBuildInfo(); ok {
-				version = info.Main.Version // go build sets this from the git tag or commit
+				fmt.Fprintln(cmd.OutOrStdout(), "roomplan", info.Main.Version) // go build sets this from the git tag or commit
 			}
-			fmt.Fprintln(cmd.OutOrStdout(), "roomplan", version)
 		},
 	}
 }

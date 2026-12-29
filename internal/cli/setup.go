@@ -104,8 +104,7 @@ func (s *setup) askStudents() error {
 			return err
 		}
 		if path == "" {
-			err = s.typeStudents()
-			if err != nil {
+			if err := s.typeStudents(); err != nil {
 				return err
 			}
 		} else {
@@ -140,8 +139,7 @@ func (s *setup) askHotels() error {
 			return err
 		}
 		if path == "" {
-			err = s.typeHotels()
-			if err != nil {
+			if err := s.typeHotels(); err != nil {
 				return err
 			}
 		} else {
@@ -167,25 +165,18 @@ func (s *setup) typeHotels() error {
 		if err != nil {
 			return err
 		}
-		rooms, err := parseRooms(text)
+		hotel := plan.Hotel{Name: name}
+		for word := range strings.FieldsSeq(text) {
+			var r plan.Rooms
+			fmt.Sscanf(word, "%dx%d", &r.Count, &r.Size) // a wrong form leaves a 0, which ValidateHotels refuses
+			hotel.Rooms = append(hotel.Rooms, r)
+		}
 		before := s.plan.Hotels
-		s.plan.Hotels = append(before, plan.Hotel{Name: name, Rooms: rooms})
-		if !s.accept(cmp.Or(err, s.plan.ValidateHotels())) {
+		s.plan.Hotels = append(before, hotel)
+		if !s.accept(s.plan.ValidateHotels()) {
 			s.plan.Hotels = before
 		}
 	}
-}
-
-func parseRooms(text string) ([]plan.Rooms, error) {
-	var rooms []plan.Rooms
-	for _, word := range strings.Fields(text) {
-		var r plan.Rooms
-		if _, err := fmt.Sscanf(word, "%dx%d", &r.Count, &r.Size); err != nil {
-			return nil, fmt.Errorf("%q does not have the form 10x2", word)
-		}
-		rooms = append(rooms, r)
-	}
-	return rooms, nil
 }
 
 func (s *setup) accept(problem error) bool { // shows the problem, so that the caller can ask again

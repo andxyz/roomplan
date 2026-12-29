@@ -1,0 +1,15 @@
+Seed k7m2xq
+
+First hotel
+  Room 1 (2)    Avery, Blake
+
+Second hotel
+  Room 1 (2)    Avery, Blake
+
+Third hotel
+  Room 1 (1)    Avery
+  Room 2 (1)    empty
+  Room 3 (1)    Blake
+
+Repeated pairs:
+  Second hotel: Avery and Blake (times before: 1)

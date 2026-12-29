@@ -3,7 +3,6 @@ package cli
 import (
 	"fmt"
 	"slices"
-	"strconv"
 	"text/tabwriter"
 
 	"github.com/spf13/cobra"
@@ -50,7 +49,7 @@ func newHistoryCommand() *cobra.Command {
 		ValidArgsFunction: func(*cobra.Command, []string, string) (ids []cobra.Completion, _ cobra.ShellCompDirective) {
 			saved, _ := outcomes()
 			for _, o := range saved {
-				ids = append(ids, cobra.CompletionWithDesc(strconv.FormatInt(o.ID, 10), o.Month+" "+o.Name))
+				ids = append(ids, cobra.CompletionWithDesc(fmt.Sprint(o.ID), o.Month+" "+o.Name))
 			}
 			return ids, cobra.ShellCompDirectiveNoFileComp
 		},
@@ -59,7 +58,7 @@ func newHistoryCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			i := slices.IndexFunc(saved, func(o store.Outcome) bool { return strconv.FormatInt(o.ID, 10) == args[0] })
+			i := slices.IndexFunc(saved, func(o store.Outcome) bool { return fmt.Sprint(o.ID) == args[0] })
 			if i < 0 {
 				return fmt.Errorf("no saved outcome has the ID %s", args[0])
 			}

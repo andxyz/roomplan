@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io"
@@ -28,7 +29,13 @@ func newSolveCommand() *cobra.Command {
 		Args:              cobra.ExactArgs(1),
 		ValidArgsFunction: completeFiles(".toml"),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			p, err := readPlan(args[0], cmd.InOrStdin())
+			var p *plan.Plan
+			var err error
+			if args[0] == "-" {
+				p, err = plan.Read(cmd.InOrStdin())
+			} else {
+				p, err = plan.Load(args[0])
+			}
 			if err != nil {
 				return err
 			}
@@ -53,7 +60,7 @@ func newSolveCommand() *cobra.Command {
 					return err
 				}
 			}
-			s.solve()
+			s.hotels = solver.Solve(p, s.history, s.kept...)
 			if !asJSON && !save && !export && isInteractive(cmd) {
 				s.prompt = prompt.New(cmd.InOrStdin(), cmd.OutOrStdout())
 				if err := s.interact(); !errors.Is(err, io.EOF) {
@@ -72,7 +79,13 @@ func newSolveCommand() *cobra.Command {
 				}
 			}
 			if asJSON {
-				return s.writeJSON()
+				return writeJSON(cmd.OutOrStdout(), struct {
+					Schema        int            `json:"schema"`
+					Seed          string         `json:"seed"`
+					SolverVersion int            `json:"solver_version"`
+					Saved         bool           `json:"saved"`
+					Hotels        []solver.Hotel `json:"hotels"`
+				}{1, p.Seed, solver.Version, s.saved, s.hotels})
 			}
 			s.writeText()
 			return nil
@@ -90,13 +103,6 @@ func newSolveCommand() *cobra.Command {
 	addDBFlag(cmd, &db)
 	addFormatFlag(cmd, &asJSON)
 	return cmd
-}
-
-func readPlan(path string, stdin io.Reader) (*plan.Plan, error) {
-	if path == "-" {
-		return plan.Read(stdin)
-	}
-	return plan.Load(path)
 }
 
 type session struct {
@@ -142,10 +148,6 @@ func (s *session) keepHotelsBefore(from int) error {
 	return nil
 }
 
-func (s *session) solve() {
-	s.hotels = solver.Solve(s.plan, s.history, s.kept...)
-}
-
 func (s *session) interact() error {
 	menu := "\n[s] Save outcome   [r] Reroll   [e] Export plan file   [q] Quit:"
 	if s.db == "" {
@@ -175,7 +177,7 @@ func (s *session) interact() error {
 			return err
 		case "r":
 			s.plan.Seed = plan.NewSeed()
-			s.solve()
+			s.hotels = solver.Solve(s.plan, s.history, s.kept...)
 			s.writeText()
 		case "e":
 			if err := s.export(); err != nil {
@@ -227,26 +229,11 @@ func (s *session) writeText() {
 	out := s.cmd.OutOrStdout()
 	fmt.Fprintln(out, "Seed", s.plan.Seed)
 	writeHotels(out, s.hotels)
-	fmt.Fprint(out, "\nRepeated pairs:")
-	repeats := 0
+	repeats := ""
 	for _, h := range s.hotels {
 		for _, r := range h.Repeats {
-			fmt.Fprintf(out, "\n  %s: %s and %s (times before: %d)", h.Name, r.Students[0], r.Students[1], r.TimesBefore)
-			repeats++
+			repeats += fmt.Sprintf("\n  %s: %s and %s (times before: %d)", h.Name, r.Students[0], r.Students[1], r.TimesBefore)
 		}
 	}
-	if repeats == 0 {
-		fmt.Fprint(out, " none")
-	}
-	fmt.Fprintln(out)
-}
-
-func (s *session) writeJSON() error {
-	return writeJSON(s.cmd.OutOrStdout(), struct {
-		Schema        int            `json:"schema"`
-		Seed          string         `json:"seed"`
-		SolverVersion int            `json:"solver_version"`
-		Saved         bool           `json:"saved"`
-		Hotels        []solver.Hotel `json:"hotels"`
-	}{1, s.plan.Seed, solver.Version, s.saved, s.hotels})
+	fmt.Fprintf(out, "\nRepeated pairs:%s\n", cmp.Or(repeats, " none"))
 }

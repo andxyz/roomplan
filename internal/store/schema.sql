@@ -1,3 +1,5 @@
+BEGIN;
+
 CREATE TABLE student (
   id INTEGER PRIMARY KEY,
   name TEXT NOT NULL,
@@ -43,3 +45,7 @@ JOIN room_student b ON b.room_id = a.room_id AND b.student_id > a.student_id
 JOIN room r ON r.id = a.room_id
 JOIN hotel h ON h.id = r.hotel_id
 GROUP BY h.outcome_id, a.student_id, b.student_id;
+
+PRAGMA user_version = 1;
+
+COMMIT;

@@ -200,9 +200,9 @@ shared. It reads `room_student`, so the pairs cannot differ from the saved rooms
 The store makes `name_key` in Go with the function that the plan validation uses. `COLLATE NOCASE` of SQLite ignores the
 case of the letters `A-Z` only, so `Zoë` and `ZOË` would be two students.
 
-`PRAGMA user_version` holds the schema version. `store.Open` makes the file if necessary and applies each missing
-migration in one transaction. The connection string sets `_pragma=foreign_keys(1)`, so each pooled connection enforces
-the foreign keys.
+`PRAGMA user_version` holds the schema version. `store.Open` makes the file if necessary. For a new file it runs
+`schema.sql`, which is one transaction and sets the version to 1. The connection string sets
+`_pragma=foreign_keys(1)`, so each pooled connection enforces the foreign keys.
 
 The store follows these rules:
 
@@ -382,7 +382,7 @@ without other changes around them.
   `go vet`.
 - `.gitignore` for the binary, `*.db` and `*-roomplan_*.toml`.
 - `docs/usage.md` with the build steps and the fish completion install.
-- Tests: `roomplan --help` lists the commands. `roomplan completion fish` prints a script.
+- Tests: `roomplan completion fish` prints a script.
 - Check by hand: `roomplan completion fish | source`, then `roomplan <Tab>`.
 
 ### 2. Plan file
@@ -409,7 +409,6 @@ without other changes around them.
   - A pair in the history does not room together when a free choice exists.
   - 7 hotels with 7 rooms of 3 have no repeated pair for 20 seeds. This case needs the restarts.
   - The test file holds the outcomes of a small plan for one seed.
-- A benchmark for the example.
 
 ### 4. `roomplan solve` with preview, reroll and export
 
@@ -417,19 +416,20 @@ without other changes around them.
 - Text output and JSON output.
 - The flags `--seed`, `--reroll`, `--export` and `--format`, and `-` for standard input.
 - The keys `r`, `e` and `q`. The key `s` comes in commit 6.
-- Tests: golden files for the text and the JSON of the example. A session with `r`, `r`, `q` shows three seeds and
-  writes no file. Input that is not a terminal gives one outcome and no question.
+- Tests: golden files for the text of the example, and for the text and the JSON of a small plan with repeats. A
+  session with `r`, `r`, `q` shows three seeds and writes no file. Input that is not a terminal gives one outcome and
+  no question.
 - Check by hand: `roomplan solve testdata/example.toml`, then reroll, then export.
 
 After this commit, a user with a hand-written plan file can use the tool from start to end, without history.
 
 ### 5. History store
 
-- `internal/store`: `Open` with the migrations, `SaveOutcome`, `PairCounts` and `Outcomes`.
+- `internal/store`: `Open`, `SaveOutcome`, `PairCounts` and `Outcomes`.
 - The schema and the `pair_count` view.
 - Adds `modernc.org/sqlite`. The `go.sum` changes of the driver stay in this commit.
 - Tests, each on a database in `t.TempDir()`:
-  - `Open` makes a new file with the current schema version.
+  - `Open` makes a new file, and a second `Open` keeps its data.
   - A saved outcome reads back with the same rooms.
   - Two outcomes with a shared pair give a count of 2 for that pair.
   - A new save of the same plan replaces the earlier outcome and its rooms.

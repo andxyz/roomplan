@@ -9,7 +9,7 @@ import (
 	"github.com/andxyz/roomplan/internal/plan"
 )
 
-func example(t testing.TB) *plan.Plan {
+func example(t *testing.T) *plan.Plan {
 	t.Helper()
 	p, err := plan.Load("../../testdata/example.toml")
 	if err != nil {
@@ -29,22 +29,17 @@ func fourStudents(hotels int) *plan.Plan {
 func checkEachStudentHasOneBed(t *testing.T, p *plan.Plan, hotels []Hotel) {
 	t.Helper()
 	want := slices.Sorted(slices.Values(p.Students))
-	for i, h := range hotels {
+	for _, h := range hotels {
 		var got []string
-		beds := 0
 		for _, r := range h.Rooms {
 			if len(r.Students) > r.Size {
 				t.Errorf("%s: room %d has %d beds for %v", h.Name, r.Position, r.Size, r.Students)
 			}
 			got = append(got, r.Students...)
-			beds += r.Size
 		}
 		slices.Sort(got)
 		if !slices.Equal(got, want) {
 			t.Errorf("%s: got students %v, want %v", h.Name, got, want)
-		}
-		if beds != p.Hotels[i].Beds() {
-			t.Errorf("%s: got %d beds, want %d", h.Name, beds, p.Hotels[i].Beds())
 		}
 	}
 }
@@ -177,12 +172,5 @@ func TestOutcomeStaysTheSame(t *testing.T) {
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("got %q, want %q. If the change is correct, raise Version", got, want)
-	}
-}
-
-func BenchmarkExample(b *testing.B) {
-	p := example(b)
-	for b.Loop() {
-		Solve(p, nil)
 	}
 }

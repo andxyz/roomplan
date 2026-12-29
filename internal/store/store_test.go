@@ -47,16 +47,15 @@ func checkPairs(t *testing.T, s *Store, exceptName string, want ...PairCount) {
 
 func TestOpenKeepsTheDataOfAnExistingFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "roomplan.db")
-	for range 2 {
+	for i := range 2 {
 		s, err := Open(path)
 		if err != nil {
 			t.Fatal(err)
 		}
-		save(t, s, "Trip", hotel("First hotel", []string{"Avery", "Blake"}))
-		var version int
-		if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != len(migrations) {
-			t.Errorf("got schema version %d and error %v, want version %d", version, err, len(migrations))
+		if i == 0 {
+			save(t, s, "Trip", hotel("First hotel", []string{"Avery", "Blake"}))
 		}
+		checkPairs(t, s, "", PairCount{[2]string{"Avery", "Blake"}, 1})
 		s.Close()
 	}
 }

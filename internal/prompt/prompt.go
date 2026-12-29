@@ -28,6 +28,5 @@ func (p *Prompt) Ask(question string) (string, error) { // the error is io.EOF w
 
 func (p *Prompt) Confirm(question string) (bool, error) {
 	answer, err := p.Ask(question + " [y/N]")
-	answer = strings.ToLower(answer)
-	return answer == "y" || answer == "yes", err
+	return strings.HasPrefix(strings.ToLower(answer), "y"), err
 }

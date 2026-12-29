@@ -15,8 +15,6 @@ import (
 //go:embed schema.sql
 var schema string
 
-var migrations = []string{schema} // PRAGMA user_version counts the migrations that a file has
-
 type Store struct {
 	db *sql.DB
 }
@@ -41,7 +39,12 @@ func Open(path string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := migrate(db); err != nil {
+	var version int
+	err = db.QueryRow("PRAGMA user_version").Scan(&version)
+	if err == nil && version == 0 {
+		_, err = db.Exec(schema)
+	}
+	if err != nil {
 		db.Close()
 		return nil, fmt.Errorf("history store %s: %w", path, err)
 	}
@@ -50,30 +53,6 @@ func Open(path string) (*Store, error) {
 
 func (s *Store) Close() error {
 	return s.db.Close()
-}
-
-func migrate(db *sql.DB) error {
-	var version int
-	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
-		return err
-	}
-	if version >= len(migrations) {
-		return nil
-	}
-	tx, err := db.Begin()
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	for _, migration := range migrations[version:] {
-		if _, err := tx.Exec(migration); err != nil {
-			return err
-		}
-	}
-	if _, err := tx.Exec(fmt.Sprintf("PRAGMA user_version = %d", len(migrations))); err != nil {
-		return err
-	}
-	return tx.Commit()
 }
 
 func (s *Store) SaveOutcome(p *plan.Plan, hotels []solver.Hotel) error {
