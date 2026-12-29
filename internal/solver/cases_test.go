@@ -55,6 +55,14 @@ func TestCases(t *testing.T) {
 	if len(names) != 100 {
 		t.Errorf("got %d different names, want 100", len(names))
 	}
+	var verified struct {
+		SolverVersion int `json:"solver_version"`
+		Cases         map[string]struct{ Cost []int }
+	}
+	readTestdata(t, "verified.json", &verified)
+	if verified.SolverVersion != Version {
+		t.Fatalf("verified.json is for solver version %d, not %d. Run: mise run verify_solver", verified.SolverVersion, Version)
+	}
 	for _, c := range cases {
 		t.Run(c.Name, func(t *testing.T) {
 			if c.Students < 20 || c.Students > 40 {
@@ -67,7 +75,21 @@ func TestCases(t *testing.T) {
 			if err := p.Validate(); err != nil {
 				t.Fatal(err)
 			}
-			checkEachStudentHasOneBed(t, p, Solve(p, nil))
+			hotels := Solve(p, nil)
+			checkEachStudentHasOneBed(t, p, hotels)
+			want := verified.Cases[c.Name].Cost
+			if len(want) != len(hotels) {
+				t.Fatalf("verified.json has %d hotels, want %d. Run: mise run verify_solver", len(want), len(hotels))
+			}
+			for i, h := range hotels {
+				got := 0
+				for _, r := range h.Repeats {
+					got += r.TimesBefore * r.TimesBefore
+				}
+				if got > want[i] {
+					t.Errorf("%s: got cost %d, want %d or less", h.Name, got, want[i])
+				}
+			}
 		})
 	}
 }

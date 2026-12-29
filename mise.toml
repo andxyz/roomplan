@@ -19,3 +19,9 @@ run = [
 [tasks.check_wasm]
 description = "Build the packages that a later wasm preview needs"
 run = "GOOS=js GOARCH=wasm go build ./internal/plan ./internal/solver"
+
+[tasks.verify_solver]
+description = "Check the rooms of the 100 solver cases with OR-Tools CP-SAT"
+depends = ["build"]
+tools = { uv = "0.13.12" }
+run = "uv run --script tools/verify_solver.py"

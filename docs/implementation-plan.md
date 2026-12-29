@@ -159,7 +159,8 @@ With the same students, seed and history, a change to hotel 3 does not change th
 ### Limits
 
 - The solver does not prove that a repeat is necessary. It reports the lowest cost that it found, and it lists each
-  repeated pair. The user can then reroll.
+  repeated pair. The user can then reroll. [Solver verification](solver-verification.md) shows how often the solver
+  misses the minimum.
 - When a hotel has more beds than students, the solver leaves beds empty where the cost is lowest. It has no rule
   for which room gets an empty bed.
 - The solver has no rule to keep groups of students apart, for example by gender, because the brief does not ask for
