@@ -2,6 +2,7 @@
   "schema": 1,
   "seed": "k7m2xq",
   "solver_version": 1,
+  "saved": false,
   "hotels": [
     {
       "name": "First hotel",

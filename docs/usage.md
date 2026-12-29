@@ -58,6 +58,20 @@ count = 1
 This hotel has 1 room for 2 students and 1 room for 1 student. The seed sets the random choices. It has 6 characters
 from `a-z` and `0-9`.
 
+## History store
+
+Roomplan saves the rooms of each trip in the history store. The next trip then avoids the pairs of the earlier trips.
+The store is one SQLite file. Roomplan uses the first of these paths:
+
+1. The path after `--db`
+2. The path in the environment variable `ROOMPLAN_DB`
+3. `roomplan.db` in the folder of the plan file
+
+The name of a student must stay the same from trip to trip. Roomplan ignores the case and extra spaces, but `Sam` and
+`Samuel` are two students.
+
+`month` and `name` identify a trip. A new save of the same trip replaces its earlier rooms.
+
 ## Commands
 
 ### `roomplan solve <plan.toml>`
@@ -76,7 +90,7 @@ First hotel
 
 Repeated pairs: none
 
-[r] Reroll   [e] Export plan file   [q] Quit:
+[s] Save outcome   [r] Reroll   [e] Export plan file   [q] Quit:
 ```
 
 `Room 1 (2)` is room 1, with 2 beds. A repeated pair is two students who room together again. Roomplan repeats a pair
@@ -86,7 +100,8 @@ Type a letter and press Enter:
 
 | Key | Effect |
 |---|---|
-| `r` | Use a new seed and show the new rooms |
+| `s` | Save the rooms to the history store, then offer to export the plan file |
+| `r` | Use a new seed and show the new rooms. Save nothing. |
 | `e` | Write the plan file with the current seed, for example `2027-01-roomplan_k7m2xq.toml`, next to the plan file |
 | `q` | Quit |
 
@@ -94,11 +109,14 @@ Type a letter and press Enter:
 |---|---|
 | `--seed <seed>` | Use this seed in place of the seed in the plan file |
 | `--reroll` | Use a new random seed |
+| `--save` | Save the outcome to the history store |
 | `--export` | Write the plan file with the seed of this outcome |
 | `--format json` | Print the outcome as JSON |
+| `--db <path>` | Use this file as the history store |
+| `--no-history` | Do not read or write the history store |
 
-Roomplan shows the menu only in a terminal. It prints one outcome and exits if you use `--export` or `--format json`, or
-if you send the output to a file or a program. `roomplan solve -` reads the plan from standard input.
+Roomplan shows the menu only in a terminal. It prints one outcome and exits if you use `--save`, `--export` or
+`--format json`, or if you send the output to a file or a program. `roomplan solve -` reads the plan from standard input.
 
 ### `roomplan validate <plan.toml>`
 

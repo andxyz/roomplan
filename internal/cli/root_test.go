@@ -13,6 +13,11 @@ import (
 
 var update = flag.Bool("update", false, "write the golden files")
 
+func TestMain(m *testing.M) {
+	os.Unsetenv("ROOMPLAN_DB") // a developer can have a real history store
+	m.Run()
+}
+
 func golden(t *testing.T, name, got string) {
 	t.Helper()
 	path := filepath.Join("testdata", name)
