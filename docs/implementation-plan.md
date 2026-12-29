@@ -111,6 +111,7 @@ The `BurntSushi/toml` encoder by default writes an array on one line.
 Validation reports all problems of a file in one pass. The rules are:
 
 - `schema` is 1.
+- `name` is not empty, because it identifies the plan in the history store.
 - `month` has the form `YYYY-MM`.
 - `seed` has 6 characters from `a-z` and `0-9`.
 - The plan has one student or more, and one hotel or more.
@@ -122,8 +123,8 @@ Validation reports all problems of a file in one pass. The rules are:
 
 ## Solver
 
-`solver.Solve` takes the students, the hotels in order, the pair history and the seed. It returns the rooms of each
-hotel and the repeated pairs. It reads no file and no clock, so the same input always gives the same outcome.
+`solver.Solve` takes the plan and the pair history. It returns the rooms of each hotel and the repeated pairs. It
+reads no file and no clock, so the same input always gives the same outcome.
 
 ### Method
 
@@ -151,9 +152,9 @@ With the same students, seed and history, a change to hotel 3 does not change th
 - The solver sorts the students by name before the search. The order of the names in the file has no effect.
 - The search stops on a fixed count of restarts and has no time limit. A slow computer gives the same outcome.
 - The search uses no goroutines and does not range over a map.
-- `solver.Version` is a constant. A golden test holds the outcomes of the example plan. If a change alters an outcome,
-  that test fails, and the developer then raises `solver.Version` and updates the golden file. The history store saves
-  the version with each outcome.
+- `solver.Version` is a constant. A test holds the outcomes of a small plan. If a change alters an outcome, that test
+  fails, and the developer then raises `solver.Version` and updates the test. The history store saves the version with
+  each outcome.
 
 ### Limits
 
@@ -187,18 +188,21 @@ or the `ROOMPLAN_DB` environment variable sets a different path.
 
 | Table | Columns | Holds |
 |---|---|---|
-| `student` | `id`, `name` | One row per student name. The name is unique, and the comparison ignores case. |
+| `student` | `id`, `name`, `name_key` | One row per student. `name_key` is the name in lower case without extra spaces, and it is unique. |
 | `outcome` | `id`, `plan_month`, `plan_name`, `seed`, `solver_version`, `saved_at` | One saved outcome per plan |
 | `hotel` | `id`, `outcome_id`, `position`, `name` | The hotels of an outcome, in plan order |
 | `room` | `id`, `hotel_id`, `position`, `size` | The rooms of a hotel |
 | `room_student` | `room_id`, `student_id` | The students in a room |
 
-The store has no pair table. The view `pair_count` counts, for each two students, the rooms that they shared. It reads
-`room_student`, so the pairs cannot differ from the saved rooms.
+The store has no pair table. The view `pair_count` counts, for each outcome and each two students, the rooms that they
+shared. It reads `room_student`, so the pairs cannot differ from the saved rooms.
 
-`PRAGMA user_version` holds the schema version. `store.Open` makes the file if necessary and applies each missing
-migration in one transaction. The connection string sets `_pragma=foreign_keys(1)`, so each pooled connection enforces
-the foreign keys.
+The store makes `name_key` in Go with the function that the plan validation uses. `COLLATE NOCASE` of SQLite ignores the
+case of the letters `A-Z` only, so `Zoë` and `ZOË` would be two students.
+
+`PRAGMA user_version` holds the schema version. `store.Open` makes the file if necessary. For a new file it runs
+`schema.sql`, which is one transaction and sets the version to 1. The connection string sets
+`_pragma=foreign_keys(1)`, so each pooled connection enforces the foreign keys.
 
 The store follows these rules:
 
@@ -243,12 +247,12 @@ roomplan version                            Print the version
 
 `roomplan solve -` reads the plan from standard input.
 
-`solve` asks questions only when standard input is a terminal and the format is `text`. In all other cases it prints
-one outcome and exits, so a script or the later app can call it.
+`solve` asks questions only when standard input and standard output are a terminal and the format is `text`. With
+`--save` or `--export` it does that action and asks nothing. Without questions it prints one outcome and exits,
+so a script or the later app can call it.
 
 ```text
 $ roomplan solve 2027-01-roomplan_k7m2xq.toml
-
 Seed k7m2xq
 
 First hotel
@@ -269,7 +273,8 @@ Repeated pairs: none
 | `e` | Write the plan file with the current seed. Save nothing to the history store. |
 | `q` | Exit. Save nothing. |
 
-The export writes `<month>-roomplan_<seed>.toml` next to the plan file. It asks before it replaces a file.
+The export writes `<month>-roomplan_<seed>.toml` next to the plan file. The menu asks before it replaces a file.
+`--export` cannot ask, so it stops with an error if the file exists.
 
 With `--format json`, the output is one JSON object:
 
@@ -300,14 +305,15 @@ Exit code 0 means success. Exit code 1 means failure, with the messages on stand
 `setup` needs a terminal. It asks for these items in order:
 
 1. The trip name and the month. The default month is the current month.
-2. The students: from a text file, from a CSV file, or typed one name per line. `setup` shows the count and each
-   duplicate name, and it asks again if the list is not valid.
+2. The students: from a text file, from a CSV file, or typed one name per line. `setup` shows the count. It asks again
+   for a file with a duplicate name, and it refuses a typed name that is a duplicate.
 3. The hotels: typed, or from a CSV file. A typed hotel has a name and its rooms, for example `10x2 1x1` for 10 rooms
    of 2 and 1 room of 1. `setup` shows the beds and the students of each hotel, and it asks again if the beds are too
    few.
-4. The history store. If `roomplan.db` does not exist in the current folder, `setup` offers to make it.
 
-Then `setup` writes the plan file with a new seed and prints the `roomplan solve` command for it.
+Then `setup` writes the plan file with a new seed. After that, it offers to make the history store if the store does not
+exist, and it prints the `roomplan solve` command for the plan file. The plan file comes first, so that an error in the
+store does not lose the answers.
 
 ### Import formats and templates
 
@@ -318,7 +324,8 @@ Then `setup` writes the plan file with a new seed and prints the `roomplan solve
 | CSV file of hotels | A header row with the columns `hotel`, `room_size` and `room_count`. One row per room size of a hotel. |
 
 The CSV reader accepts what Google Sheets and Excel write: a byte order mark, CRLF line ends and quoted fields. It
-ignores the case of the header names.
+ignores the case of the header names. A file that is not UTF-8 is an error, because its accents would be wrong in the
+plan file.
 
 `roomplan template students` prints:
 
@@ -351,9 +358,9 @@ Roomplan adds these completions:
 
 | Position | Completes |
 |---|---|
-| Plan file argument of `solve` and `validate` | `.toml` files only |
+| Plan file argument of `solve` and `validate` | `.toml` files, or all files if no `.toml` file matches |
 | `--format` | `text`, `json` |
-| `--db` | `.db` files only |
+| `--db` | `.db` files, or all files if no `.db` file matches |
 | Argument of `template` | `students`, `hotels` |
 | Argument of `history show` | IDs of the saved outcomes |
 | Argument of `history pairs` | Student names from the history store |
@@ -375,7 +382,7 @@ without other changes around them.
   `go vet`.
 - `.gitignore` for the binary, `*.db` and `*-roomplan_*.toml`.
 - `docs/usage.md` with the build steps and the fish completion install.
-- Tests: `roomplan --help` lists the commands. `roomplan completion fish` prints a script.
+- Tests: `roomplan completion fish` prints a script.
 - Check by hand: `roomplan completion fish | source`, then `roomplan <Tab>`.
 
 ### 2. Plan file
@@ -400,8 +407,8 @@ without other changes around them.
   - A change to hotel 3 keeps the outcomes of hotels 1 and 2.
   - A hotel with more beds than students puts each student in one room.
   - A pair in the history does not room together when a free choice exists.
-  - The golden file holds the outcomes of the example for one seed.
-- A benchmark for the example.
+  - 7 hotels with 7 rooms of 3 have no repeated pair for 20 seeds. This case needs the restarts.
+  - The test file holds the outcomes of a small plan for one seed.
 
 ### 4. `roomplan solve` with preview, reroll and export
 
@@ -409,24 +416,26 @@ without other changes around them.
 - Text output and JSON output.
 - The flags `--seed`, `--reroll`, `--export` and `--format`, and `-` for standard input.
 - The keys `r`, `e` and `q`. The key `s` comes in commit 6.
-- Tests: golden files for the text and the JSON of the example. A session with `r`, `r`, `q` shows three seeds and
-  writes no file. Input that is not a terminal gives one outcome and no question.
+- Tests: golden files for the text of the example, and for the text and the JSON of a small plan with repeats. A
+  session with `r`, `r`, `q` shows three seeds and writes no file. Input that is not a terminal gives one outcome and
+  no question.
 - Check by hand: `roomplan solve testdata/example.toml`, then reroll, then export.
 
 After this commit, a user with a hand-written plan file can use the tool from start to end, without history.
 
 ### 5. History store
 
-- `internal/store`: `Open` with the migrations, `SaveOutcome`, `PairCounts`, `Outcomes` and `Outcome`.
+- `internal/store`: `Open`, `SaveOutcome`, `PairCounts` and `Outcomes`.
 - The schema and the `pair_count` view.
 - Adds `modernc.org/sqlite`. The `go.sum` changes of the driver stay in this commit.
 - Tests, each on a database in `t.TempDir()`:
-  - `Open` makes a new file with the current schema version.
+  - `Open` makes a new file, and a second `Open` keeps its data.
   - A saved outcome reads back with the same rooms.
   - Two outcomes with a shared pair give a count of 2 for that pair.
   - A new save of the same plan replaces the earlier outcome and its rooms.
   - `PairCounts` leaves out the plan that the caller names.
-  - `Ada` and `ADA` are one student.
+  - `Zoë` and `ZOË` are one student.
+  - A save that fails keeps the earlier outcome.
 
 ### 6. Save outcome and solve with history
 
@@ -448,7 +457,7 @@ After this commit, a user with a hand-written plan file can use the tool from st
 - `roomplan template students|hotels`, with `-o <file>`.
 - Tests:
   - The readers accept a byte order mark, CRLF line ends, quoted commas, a header in capitals and extra columns.
-  - A missing `name` column, a duplicate name, and a `room_size` that is not a number are errors.
+  - A missing `name` column, a file that is not UTF-8, and a `room_size` that is not a number are errors.
   - The output of each template reads back through its reader.
 
 ### 8. `roomplan setup`

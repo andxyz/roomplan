@@ -1,0 +1,180 @@
+# Roomplan usage
+
+## Build
+
+The build needs [mise](https://mise.jdx.dev), which installs the correct version of Go.
+
+```shell
+mise install
+mise run build
+```
+
+The build writes the program to `bin/roomplan`. Copy it to a folder on your `PATH`, for example `~/.local/bin`.
+
+Developers also use these tasks:
+
+| Task | Effect |
+|---|---|
+| `mise run test` | Run the tests |
+| `mise run lint_only` | Check the format of the code and run `go vet` |
+| `mise run check_wasm` | Build the plan and solver packages for `js/wasm` |
+
+## Fish completion
+
+```shell
+roomplan completion fish > ~/.config/fish/completions/roomplan.fish
+```
+
+Open a new shell. Then `roomplan <Tab>` shows the commands. `roomplan completion --help` lists the other shells.
+
+## Plan file
+
+A plan file describes one trip: the students, and the rooms of each hotel in trip order. `testdata/example.toml` is a
+complete example.
+
+```toml
+schema = 1
+name = "Winter trip"
+month = "2027-01"
+seed = "k7m2xq"
+students = [
+  "Avery",
+  "Blake",
+  "Casey",
+]
+
+[[hotels]]
+name = "First hotel"
+
+[[hotels.rooms]]
+size = 2
+count = 1
+
+[[hotels.rooms]]
+size = 1
+count = 1
+```
+
+This hotel has 1 room for 2 students and 1 room for 1 student. The seed sets the random choices. It has 6 characters
+from `a-z` and `0-9`.
+
+## History store
+
+Roomplan saves the rooms of each trip in the history store. The next trip then avoids the pairs of the earlier trips.
+The store is one SQLite file. Roomplan uses the first of these paths:
+
+1. The path after `--db`
+2. The path in the environment variable `ROOMPLAN_DB`
+3. `roomplan.db` in the folder of the plan file. `setup` and `history` use the current folder.
+
+The name of a student must stay the same from trip to trip. Roomplan ignores the case and extra spaces, but `Sam` and
+`Samuel` are two students.
+
+`month` and `name` identify a trip. A new save of the same trip replaces its earlier rooms.
+
+## Commands
+
+### `roomplan setup`
+
+Answer questions about a trip. `setup` then writes the plan file to the current folder and shows the `solve` command for
+it. This is the easiest way to make a plan file. It asks for:
+
+1. The name and the month of the trip.
+2. The students. Type the path of a CSV or text file, or type the names.
+3. The hotels. Type the path of a CSV file, or type each hotel with its rooms. `10x2 1x1` is 10 rooms of 2 and 1 room
+   of 1.
+4. The history store, if it does not exist.
+
+`setup` shows a problem immediately and asks again. `roomplan template` makes the CSV files.
+
+### `roomplan solve <plan.toml>`
+
+Put the students into the rooms of each hotel. The same plan and the same seed always give the same rooms.
+
+```text
+$ roomplan solve testdata/example.toml
+Seed k7m2xq
+
+First hotel
+  Room 1 (2)    Indigo, Morgan
+  Room 2 (2)    Kai, Winter
+  ...
+  Room 11 (1)   Quinn
+
+Repeated pairs: none
+
+[s] Save outcome   [r] Reroll   [e] Export plan file   [q] Quit:
+```
+
+`Room 1 (2)` is room 1, with 2 beds. A repeated pair is two students who room together again. Roomplan repeats a pair
+only when it finds no better choice, and it lists each repeated pair with its hotel.
+
+Type a letter and press Enter:
+
+| Key | Effect |
+|---|---|
+| `s` | Save the rooms to the history store, then offer to export the plan file |
+| `r` | Use a new seed and show the new rooms. Save nothing. |
+| `e` | Write the plan file with the current seed, for example `2027-01-roomplan_k7m2xq.toml`, next to the plan file |
+| `q` | Quit |
+
+| Flag | Effect |
+|---|---|
+| `--seed <seed>` | Use this seed in place of the seed in the plan file |
+| `--reroll` | Use a new random seed |
+| `--save` | Save the outcome to the history store |
+| `--export` | Write the plan file with the seed of this outcome |
+| `--format json` | Print the outcome as JSON |
+| `--db <path>` | Use this file as the history store |
+| `--no-history` | Do not read or write the history store |
+| `--from <n>` | Keep the saved rooms of the hotels before hotel `n` |
+
+Roomplan shows the menu only in a terminal. It prints one outcome and exits if you use `--save`, `--export` or
+`--format json`, or if you send the output to a file or a program. `roomplan solve -` reads the plan from standard input.
+
+#### Change the plan in the middle of a trip
+
+Use `--from` when the students or the rooms change after the first hotel. For example, a student goes home after hotel 1:
+
+1. Remove the name of the student from the plan file.
+2. Run `roomplan solve <plan.toml> --from 2`.
+3. Save the outcome.
+
+Roomplan keeps the saved rooms of hotel 1 and makes new rooms for hotel 2 and the later hotels. Without `--from`, the
+save replaces the rooms of hotel 1, and the history then holds rooms that no student slept in.
+
+### `roomplan template students|hotels`
+
+Print a CSV template. `-o <file>` writes the template to a new file.
+
+1. Run `roomplan template students -o students.csv`.
+2. In Google Sheets, select **File > Import > Upload** and select `students.csv`.
+3. Replace the example rows with your data. Keep the first row.
+4. Select **File > Download > Comma-separated values (.csv)**.
+
+| File | Format |
+|---|---|
+| CSV file of students | The first row has a `name` column. Roomplan ignores other columns. |
+| CSV file of hotels | The first row has the columns `hotel`, `room_size` and `room_count`. A hotel has one row for each room size. |
+| Text file of students | One name per line. Roomplan ignores empty lines and lines that start with `#`. |
+
+In Excel, save the file as **CSV UTF-8**. The other CSV formats of Excel break letters such as `ë`.
+
+### `roomplan history`
+
+| Command | Effect |
+|---|---|
+| `roomplan history list` | List the saved trips with their IDs |
+| `roomplan history show <id>` | Show the rooms of one saved trip |
+| `roomplan history pairs [student]` | Show how many times each pair roomed together, for all students or for one student |
+
+`<Tab>` completes the IDs and the names of the students. Each command has the flags `--db <path>` and `--format json`.
+
+### `roomplan validate <plan.toml>`
+
+Check a plan file and show all its problems. Each student must be in the list one time, and each hotel must have a bed
+for each student.
+
+### `roomplan version`
+
+Print the version of the program.
