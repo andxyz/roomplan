@@ -639,6 +639,33 @@ Look at: the "Result" section.
 - `mise run web` starts no Node.js process, and `mise run test_everything` passes. (DX5)
 - With its defaults, the web app answers the Mac that runs it and no other device. (DX3)
 
+## Result
+
+DX1 to DX12 have their commits. DX13 is open. No workflow has run on GitHub yet, and the tap does not exist yet.
+
+These steps are left, and only the developer can do them:
+
+1. Merge the pull request. Its check is the proof of DX7.
+2. Do "Set up the tap one time" of [`docs/releasing.md`](../docs/releasing.md).
+3. Push the tag `v0.1.0`. This is the proof of DX8, DX9 and DX10. The workflow writes the first formula too, so the tap
+   needs no formula by hand, and the trial releases `v0.0.1` to `v0.0.3` are not necessary.
+4. Do the checks by hand of "Checks", on the Mac of the teacher.
+
+### What changed from this plan
+
+- `mise run web_dev` builds its own program, `bin/roomplan_web_dev`, so that it needs no build of the pages.
+- The proxy of the dev server keeps the `Host` header. With the short form of `server.proxy`, a phone on the dev server
+  gets status 403.
+- The `Host` rule also accepts the `.local` name of the computer.
+- The release workflow also writes the `README.md` of the tap.
+- One browser test needed a change. It passed only while the server was slow.
+
+### What a test on macOS 27 showed
+
+A throwaway tap and a local file server took the place of GitHub. The formula installed both programs, `brew test` and
+`brew style` passed, `brew bottle` made a bottle, an install from this bottle worked, and `brew upgrade roomplan` moved to
+the next version. The Mac had the Command Line Tools, so the install without them is not proved.
+
 ## Not in this pass
 
 - A signature and a notarization from Apple. They need the Apple Developer Program. Without them, a program from a
@@ -697,8 +724,8 @@ The source of Homebrew 7.0.24 on the Mac of the developer gave these facts:
 - The `.pkg` installer needs Apple silicon and macOS 15. It writes `/etc/paths.d/homebrew`, so a new Terminal window
   finds `brew`. It does not install the Command Line Tools.
 
-No one ran the Homebrew steps of DX9 and DX10 for this plan. They come from the docs and the source of Homebrew, so
-expect small corrections there.
+The Homebrew steps of DX9 and DX10 came from the docs and the source of Homebrew. "Result" says which of them a test
+proved later.
 
 ## Sources
 
