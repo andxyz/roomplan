@@ -232,7 +232,7 @@ the plan files and `*.db`, and the tests use invented names.
 ```text
 roomplan setup                              Ask for the trip, students, hotels and store, then write a plan file
 roomplan template students|hotels           Print a CSV template for Google Sheets
-roomplan validate <plan.toml>               Check a plan file
+roomplan validate <plan.toml>               Check a plan file, with --format json for another program
 roomplan solve <plan.toml>                  Solve a plan, then save the outcome, reroll or quit
 roomplan history list                       List the saved outcomes
 roomplan history show <id>                  Show the rooms of one saved outcome

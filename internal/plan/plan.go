@@ -14,25 +14,25 @@ import (
 const Schema = 1
 
 type Plan struct {
-	Schema   int      `toml:"schema"`
-	Draft    bool     `toml:"draft,omitempty"`
-	Name     string   `toml:"name"`
-	Month    string   `toml:"month"`
-	Seed     string   `toml:"seed"`
-	Students Students `toml:"students"`
-	Hotels   []Hotel  `toml:"hotels"`
+	Schema   int      `toml:"schema" json:"schema"`
+	Draft    bool     `toml:"draft,omitempty" json:"draft,omitempty"`
+	Name     string   `toml:"name" json:"name"`
+	Month    string   `toml:"month" json:"month"`
+	Seed     string   `toml:"seed" json:"seed"`
+	Students Students `toml:"students" json:"students"`
+	Hotels   []Hotel  `toml:"hotels" json:"hotels"`
 }
 
 type Students []string
 
 type Hotel struct {
-	Name  string  `toml:"name"`
-	Rooms []Rooms `toml:"rooms"`
+	Name  string  `toml:"name" json:"name"`
+	Rooms []Rooms `toml:"rooms" json:"rooms"`
 }
 
 type Rooms struct {
-	Size  int `toml:"size"`
-	Count int `toml:"count"`
+	Size  int `toml:"size" json:"size"`
+	Count int `toml:"count" json:"count"`
 }
 
 func (h Hotel) Beds() int {
@@ -53,7 +53,7 @@ func (s Students) MarshalTOML() ([]byte, error) { // the encoder writes an array
 	return b.Bytes(), nil
 }
 
-func Decode(r io.Reader) (*Plan, error) { // an error for an unknown key still comes with the plan
+func Decode(r io.Reader) (*Plan, error) { // the plan can have problems, and Validate lists them
 	var p Plan
 	meta, err := toml.NewDecoder(r).Decode(&p)
 	if err != nil {
@@ -63,13 +63,19 @@ func Decode(r io.Reader) (*Plan, error) { // an error for an unknown key still c
 	for _, key := range meta.Undecoded() {
 		problems = append(problems, fmt.Errorf("unknown key %q", key))
 	}
-	return &p, errors.Join(problems...)
+	if len(problems) > 0 && !p.Draft {
+		problems = append(problems, p.Validate())
+	}
+	if len(problems) > 0 {
+		return nil, errors.Join(problems...)
+	}
+	return &p, nil
 }
 
-func Read(r io.Reader) (*Plan, error) { // a draft can have problems, and Validate lists them
+func Read(r io.Reader) (*Plan, error) { // only a draft can have problems
 	p, err := Decode(r)
-	if p != nil && !p.Draft {
-		err = errors.Join(err, p.Validate())
+	if err == nil && !p.Draft {
+		err = p.Validate()
 	}
 	if err != nil {
 		return nil, err

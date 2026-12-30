@@ -182,6 +182,20 @@ In Excel, save the file as **CSV UTF-8**. The other CSV formats of Excel break l
 Check a plan file and show all its problems. Each student must be in the list one time, and each hotel must have a bed
 for each student. For a [draft](#drafts), the problems are not an error.
 
+`roomplan validate -` reads the plan from standard input. `--format json` prints the plan and its problems for another
+program:
+
+```json
+{
+  "plan": { "schema": 1, "draft": true, "name": "Winter trip", "month": "2027-01", "seed": "k7m2xq", "students": ["Avery"], "hotels": [] },
+  "problems": ["the plan has no hotels"]
+}
+```
+
+The exit code is 0 for a complete plan and for a draft, and 1 for another plan with problems. The JSON is on standard
+output in each of these cases. If Roomplan cannot read the file, for example because of a syntax error, it prints only
+the message on standard error.
+
 ### `roomplan version`
 
 Print the version of the program.

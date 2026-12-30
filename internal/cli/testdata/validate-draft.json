@@ -1,0 +1,16 @@
+{
+  "plan": {
+    "schema": 1,
+    "draft": true,
+    "name": "Trip",
+    "month": "2027-01",
+    "seed": "k7m2xq",
+    "students": [
+      "Avery"
+    ],
+    "hotels": []
+  },
+  "problems": [
+    "the plan has no hotels"
+  ]
+}
