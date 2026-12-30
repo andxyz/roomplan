@@ -93,11 +93,15 @@ count = 3
 | Key | Type | Meaning |
 |---|---|---|
 | `schema` | integer | Version of the file format. It is 1. |
+| `draft` | boolean | Optional. `true` when the plan is not finished. |
 | `name` | string | Name of the trip. With `month`, it identifies the plan in the history store. |
 | `month` | string | Month of the trip as `YYYY-MM`. |
 | `seed` | string | Seed for the solver. |
 | `students` | array of strings | One name per student. |
+| `saved_as` | table | Optional. The `month` and `name` under which the history store has this plan. |
 | `hotels` | array of tables | The hotels in trip order. Each has a `name` and a list of `rooms`. |
+| `hotels.stayed` | boolean | Optional. `true` when the stay is over. The rooms of the hotel are then final. |
+| `hotels.outcome` | array of arrays of strings | Optional. The names in each room, in room order. An empty room is `[]`. |
 | `hotels.rooms` | array of tables | `count` rooms with `size` beds each. |
 
 The file name is `<month>-roomplan_<seed>.toml`, for example `2027-01-roomplan_k7m2xq.toml`.
@@ -105,8 +109,8 @@ The file name is `<month>-roomplan_<seed>.toml`, for example `2027-01-roomplan_k
 A seed has 6 characters from `a-z` and `0-9`. Roomplan makes a new seed with `crypto/rand`. A new seed does not use
 `i`, `l`, `o` or `u`, so a person can read it aloud. A user can also type a seed.
 
-Roomplan writes one student per line, so a person can edit the list. A `toml.Marshaler` on the list type does this.
-The `BurntSushi/toml` encoder by default writes an array on one line.
+Roomplan writes one student per line and one room per line, so a person can edit the lists. A `toml.Marshaler` on each
+list type does this. The `BurntSushi/toml` encoder by default writes an array on one line.
 
 Validation reports all problems of a file in one pass. The rules are:
 
@@ -117,9 +121,27 @@ Validation reports all problems of a file in one pass. The rules are:
 - The plan has one student or more, and one hotel or more.
 - Student names are unique. The comparison ignores case and extra spaces.
 - Hotel names are unique in the plan.
+- Each student and each hotel has a name.
 - `size` and `count` are 1 or more.
-- Each hotel has at least as many beds as the plan has students. More beds than students is valid.
+- Each hotel has at least as many beds as the plan has students. More beds than students is valid. This rule does not
+  apply to a stayed hotel.
+- The stayed hotels are the first hotels. Each one has an `outcome` with one list for each room, and no list is longer
+  than its room.
 - The file has no unknown key. A typing error such as `student = [...]` is then an error, and not an empty list.
+
+A plan with `draft = true` must have correct TOML, known keys and correct types. The other rules do not apply until the
+plan is complete. `solve` refuses a draft.
+
+### Rooms that `solve` keeps
+
+1. A stayed hotel keeps its rooms.
+2. After the stayed hotels, a hotel keeps its rooms while its `outcome` puts each student of the plan into one bed and
+   holds no other name.
+3. From the first hotel where this is not so, the solver makes new rooms for that hotel and for each later hotel. A later
+   hotel avoids the pairs of the hotels before it, so its old rooms are out of date too.
+4. With a new seed (`--seed`, `--reroll` or the key `r`), only the stayed hotels keep their rooms.
+5. `--from n` marks the hotels before `n` as stayed. If the plan file has no rooms for them, they come from the history
+   store.
 
 ## Solver
 
@@ -213,6 +235,8 @@ The store follows these rules:
 
 - `month` and `name` identify a plan. The store holds one saved outcome per plan. A new save of the same plan replaces
   the earlier outcome in one transaction.
+- `saved_as` in the plan file names the saved outcome of the plan. If the plan has a new name or month, the save renames
+  that outcome in the same transaction. If another outcome already has the new name and month, the save stops.
 - When `solve` reads the history for a plan, it leaves out the saved outcome of that same plan. If it did not, a
   second solve of the plan would avoid its own earlier rooms.
 - The store matches a student across plans by name. A student whose name changes between trips counts as a new
@@ -228,7 +252,7 @@ the plan files and `*.db`, and the tests use invented names.
 ```text
 roomplan setup                              Ask for the trip, students, hotels and store, then write a plan file
 roomplan template students|hotels           Print a CSV template for Google Sheets
-roomplan validate <plan.toml>               Check a plan file
+roomplan validate <plan.toml>               Check a plan file, with --format json for another program
 roomplan solve <plan.toml>                  Solve a plan, then save the outcome, reroll or quit
 roomplan history list                       List the saved outcomes
 roomplan history show <id>                  Show the rooms of one saved outcome
@@ -248,7 +272,7 @@ roomplan version                            Print the version
 | `--format text\|json` | Set the output format. The default is `text`. |
 | `--db <path>` | Set the path of the history store |
 | `--no-history` | Do not read or write the history store |
-| `--from <n>` | Keep the saved outcome of the hotels before hotel `n` |
+| `--from <n>` | Keep the outcome of the hotels before hotel `n`, as `stayed = true` does |
 
 `roomplan solve -` reads the plan from standard input.
 
@@ -302,6 +326,8 @@ With `--format json`, the output is one JSON object:
   ]
 }
 ```
+
+`saved` is true when the history store has exactly these rooms for this plan.
 
 Exit code 0 means success. Exit code 1 means failure, with the messages on standard error.
 
@@ -496,18 +522,16 @@ of hotel 1 and counts them as history. It solves hotel 2 and the later hotels wi
 - Tests: a save with `--from 2` keeps the rooms of hotel 1. The student who left is in no room of hotel 2 or hotel 3.
   `--from` without a saved outcome is an error.
 
-## Later: the SvelteKit app
+## The web app
 
-The app runs on the computer of the teacher. A SvelteKit server route starts the `roomplan` binary with
-`child_process.execFile`. It sends the plan to `roomplan solve - --format json` on standard input and reads the
-outcome from standard output. The route adds `--save` when the user saves the outcome.
+`web/` holds a SvelteKit app for the same work in a browser. [`planning/web-ui.md`](../planning/web-ui.md) has its design,
+and [`docs/usage.md`](usage.md#web-app) says how to start it.
+
+The app runs on the computer of the teacher. Its server starts the `roomplan` binary with `child_process.execFile`, sends
+the plan on standard input and reads JSON from standard output. It uses `validate -` to read a plan file, and `solve -`
+with `--reroll` or `--save` for the rooms. The binary is the only solver, and the only program that opens the history
+store.
 
 The app starts the binary and does not load a wasm build, because the history store needs the SQLite file on disk.
 `modernc.org/sqlite` does not build for `js/wasm`. A wasm preview without history stays possible, because
 `internal/solver` and `internal/plan` build for `js/wasm`.
-
-The app needs these parts of this plan:
-
-- The JSON output of `solve` and `history`.
-- Standard input for the plan.
-- A `solve` that asks no question when a program calls it.

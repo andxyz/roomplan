@@ -83,13 +83,9 @@ func fillRooms(students []string, hotel plan.Hotel, together History, rng *rand.
 			cost[i][j] = times * times
 		}
 	}
-	var sizes []int
-	for _, r := range hotel.Rooms {
-		sizes = append(sizes, slices.Repeat([]int{r.Size}, r.Count)...)
-	}
 
 	var rooms []Room
-	for i, beds := range search(cost, sizes, rng) {
+	for i, beds := range search(cost, hotel.RoomSizes(), rng) {
 		room := Room{Position: i + 1, Size: len(beds), Students: []string{}}
 		slices.Sort(beds)
 		for _, student := range beds {

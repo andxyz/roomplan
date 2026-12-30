@@ -18,6 +18,10 @@ Developers also use these tasks:
 | `mise run test` | Run the tests |
 | `mise run lint_only` | Check the format of the code and run `go vet` |
 | `mise run check_wasm` | Build the plan and solver packages for `js/wasm` |
+| `mise run web_lint_only` | Check the format, the lint rules and the types of the web app |
+| `mise run web_test` | Run the unit tests of the web app. Some of them call `bin/roomplan`. |
+| `mise run web_test_browser` | Run the browser tests on the built web app, on a phone size and on a desktop size |
+| `mise run test_everything` | Run all checks of the Go code and of the web app |
 | `mise run verify_solver` | Check the solver with OR-Tools CP-SAT. See [Solver verification](solver-verification.md). |
 
 ## Fish completion
@@ -59,6 +63,36 @@ count = 1
 This hotel has 1 room for 2 students and 1 room for 1 student. The seed sets the random choices. It has 6 characters
 from `a-z` and `0-9`.
 
+### Rooms
+
+Roomplan writes the rooms into the plan file that it exports. `outcome` has one list of names for each room, in room
+order. An empty room is `[]`. `testdata/example-rooms.toml` is a complete example.
+
+```toml
+[[hotels]]
+name = "First hotel"
+outcome = [
+  ["Avery", "Blake"],
+  ["Casey"],
+]
+```
+
+`roomplan solve` keeps these rooms, so the file always shows the rooms that you exported:
+
+- A hotel keeps its rooms while each student of the plan has one bed in them.
+- If you change the students or the rooms of a hotel, Roomplan makes new rooms for that hotel and for each later hotel.
+- `--seed`, `--reroll` and the key `r` make new rooms for all hotels.
+
+`stayed = true` in a hotel means that the stay is over. Its rooms are then final, and the rules above do not change
+them. The stayed hotels are the first hotels of the plan, and each one needs its `outcome`. It can hold a student who is
+not in `students`, because a student can go home after the stay.
+
+### Drafts
+
+`draft = true` after `schema` marks a plan that is not finished. A draft can have missing or wrong data, for example no
+hotels or too few beds. `roomplan validate` accepts a draft and lists what you must still correct. `roomplan solve`
+refuses it. Remove the `draft` line when the plan is complete.
+
 ## History store
 
 Roomplan saves the rooms of each trip in the history store. The next trip then avoids the pairs of the earlier trips.
@@ -72,6 +106,18 @@ The name of a student must stay the same from trip to trip. Roomplan ignores the
 `Samuel` are two students.
 
 `month` and `name` identify a trip. A new save of the same trip replaces its earlier rooms.
+
+After a save, the exported plan file holds this name and month:
+
+```toml
+[saved_as]
+month = "2027-01"
+name = "Winter trip"
+```
+
+If you change the name or the month of the plan later, the next save renames the trip in the history store. It stops if
+another trip already has the new name and month. To start another trip from an old plan file, delete `saved_as` and each
+`stayed` and `outcome`.
 
 ## Commands
 
@@ -90,7 +136,8 @@ it. This is the easiest way to make a plan file. It asks for:
 
 ### `roomplan solve <plan.toml>`
 
-Put the students into the rooms of each hotel. The same plan and the same seed always give the same rooms.
+Put the students into the rooms of each hotel. The same plan, seed and history always give the same rooms. A hotel that
+already has [rooms in the plan file](#rooms) keeps them.
 
 ```text
 $ roomplan solve testdata/example.toml
@@ -116,7 +163,7 @@ Type a letter and press Enter:
 |---|---|
 | `s` | Save the rooms to the history store, then offer to export the plan file |
 | `r` | Use a new seed and show the new rooms. Save nothing. |
-| `e` | Write the plan file with the current seed, for example `2027-01-roomplan_k7m2xq.toml`, next to the plan file |
+| `e` | Write the plan file with the current seed and rooms, for example `2027-01-roomplan_k7m2xq.toml`, next to the plan file |
 | `q` | Quit |
 
 | Flag | Effect |
@@ -124,25 +171,29 @@ Type a letter and press Enter:
 | `--seed <seed>` | Use this seed in place of the seed in the plan file |
 | `--reroll` | Use a new random seed |
 | `--save` | Save the outcome to the history store |
-| `--export` | Write the plan file with the seed of this outcome |
+| `--export` | Write the plan file with the seed and the rooms of this outcome |
 | `--format json` | Print the outcome as JSON |
 | `--db <path>` | Use this file as the history store |
 | `--no-history` | Do not read or write the history store |
-| `--from <n>` | Keep the saved rooms of the hotels before hotel `n` |
+| `--from <n>` | Keep the rooms of the hotels before hotel `n`, as `stayed = true` does |
 
 Roomplan shows the menu only in a terminal. It prints one outcome and exits if you use `--save`, `--export` or
 `--format json`, or if you send the output to a file or a program. `roomplan solve -` reads the plan from standard input.
 
 #### Change the plan in the middle of a trip
 
-Use `--from` when the students or the rooms change after the first hotel. For example, a student goes home after hotel 1:
+The rooms of a finished stay must not change, because the history must hold the rooms that the students slept in. For
+example, a student goes home after hotel 1:
 
-1. Remove the name of the student from the plan file.
-2. Run `roomplan solve <plan.toml> --from 2`.
-3. Save the outcome.
+1. Open the plan file that you exported. It has the `outcome` of each hotel.
+2. Add `stayed = true` below the name of hotel 1.
+3. Remove the name of the student from `students`.
+4. Run `roomplan solve <plan.toml>`, save the outcome and export the plan file.
 
-Roomplan keeps the saved rooms of hotel 1 and makes new rooms for hotel 2 and the later hotels. Without `--from`, the
-save replaces the rooms of hotel 1, and the history then holds rooms that no student slept in.
+Roomplan keeps the rooms of hotel 1 and makes new rooms for hotel 2 and the later hotels.
+
+`--from 2` does the same for one run, and you do not need step 2. If the plan file has no `outcome` for hotel 1,
+`--from 2` uses the saved rooms of the history store.
 
 ### `roomplan template students|hotels`
 
@@ -174,8 +225,95 @@ In Excel, save the file as **CSV UTF-8**. The other CSV formats of Excel break l
 ### `roomplan validate <plan.toml>`
 
 Check a plan file and show all its problems. Each student must be in the list one time, and each hotel must have a bed
-for each student.
+for each student. For a [draft](#drafts), the problems are not an error.
+
+`roomplan validate -` reads the plan from standard input. `--format json` prints the plan and its problems for another
+program:
+
+```json
+{
+  "plan": { "schema": 1, "draft": true, "name": "Winter trip", "month": "2027-01", "seed": "k7m2xq", "students": ["Avery"], "hotels": [] },
+  "problems": ["the plan has no hotels"]
+}
+```
+
+The exit code is 0 for a complete plan and for a draft, and 1 for another plan with problems. The JSON is on standard
+output in each of these cases. If Roomplan cannot read the file, for example because of a syntax error, it prints only
+the message on standard error.
 
 ### `roomplan version`
 
 Print the version of the program.
+
+## Web app
+
+The web app does the same work as `roomplan setup` and `roomplan solve` in a browser, on a phone or on a desktop. It is a
+SvelteKit app in `web/`. The mise tasks install the correct versions of Node.js and pnpm. A build of `roomplan` does not
+need them.
+
+Start the app from the folder of the repository:
+
+```sh
+mise run web
+```
+
+The task builds `roomplan` and the app. It then prints the address for this computer and the address for a phone:
+
+```text
+On this computer: http://localhost:3000
+On your phone:    http://192.168.1.20:3000
+```
+
+The phone must be on the same network as the computer. A computer with a VPN or a virtual machine has more than one
+address. Try them in turn. If the phone cannot open any address, check the firewall of the computer. Press Ctrl+C to stop
+the app.
+
+The app has no login, and each device on the network can open it. Use it on a network that you trust.
+
+### Work with the app
+
+The app stores no trip. **Download plan file** writes the trip to a plan file, which is the only save. It works on each
+step, also for a trip that is not finished. The file is then a [draft](#drafts). To continue later, select **Open plan
+file** in the menu at the top. The app and the CLI use the same files.
+
+A reload of the page keeps the trip. If you close the tab, the changes since the last download are lost.
+
+**Save these rooms** on the Rooms step writes the rooms to the history store, so that later trips avoid these roommates.
+It makes the store when there is none. After a stay, check **We've stayed here, keep these rooms**. The app then sets
+[`stayed = true`](#change-the-plan-in-the-middle-of-a-trip) for that hotel and for each hotel before it.
+
+For the next trip of the same class, select **New trip with these students** in the menu at the top. The new rooms avoid
+the pairs of each saved trip. Give the new trip its own name or month. A save under the month and name of an earlier trip
+replaces that trip.
+
+**Import a file** on the Students step and on the Hotels step reads the same files as `setup`. See
+[`roomplan template`](#roomplan-template-studentshotels) for the formats.
+
+### Where the names of the students are
+
+| Place | Holds |
+|---|---|
+| The plan files that you download | The trip and its rooms. Delete the file to delete the trip. |
+| The history store on the computer that runs the app | The rooms of each saved trip |
+| The browser tab | The trip in work, until you close the tab |
+
+The browser sends the trip to the app on your computer, and to no other place.
+
+### Settings of the app
+
+The server of the app starts the `roomplan` program for each request. The mise tasks set these environment variables:
+
+| Variable | Meaning |
+|---|---|
+| `ROOMPLAN_BIN` | The path of the `roomplan` program. The tasks use `bin/roomplan`. |
+| `ROOMPLAN_DB` | The path of the history store. The tasks use `roomplan.db` in the folder of the repository, or your own value. |
+| `PORT` | The port of `mise run web`. The default is 3000. |
+
+These tasks are for a developer of the app:
+
+| Task | Effect |
+|---|---|
+| `mise run web_dev` | Start the dev server on port 5173, also for other devices on the network |
+| `mise run web_build` | Build the app to `web/build` |
+| `mise run web_setup` | Install the packages of the app. The other tasks do this for you. |
+| `mise run web_setup_browser` | Download the browser for `web_test_browser`, which also does this for you |

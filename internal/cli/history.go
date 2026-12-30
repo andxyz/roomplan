@@ -18,7 +18,7 @@ func newHistoryCommand() *cobra.Command {
 		return readStore(dbPath(db, "."), (*store.Store).Outcomes)
 	}
 	pairs := func() ([]store.PairCount, error) {
-		return readStore(dbPath(db, "."), func(s *store.Store) ([]store.PairCount, error) { return s.PairCounts("", "") })
+		return readStore(dbPath(db, "."), func(s *store.Store) ([]store.PairCount, error) { return s.PairCounts(plan.Trip{}) })
 	}
 
 	list := &cobra.Command{

@@ -3,6 +3,45 @@
 This plan divides the web app into 20 tasks, T1 to T20. Each task is one commit that an agent can complete and a
 person can review.
 
+## Checklist
+
+- [x] T0. This plan
+
+The CLI: the plan file holds all of a trip
+
+- [x] T1. `draft = true` marks an unfinished plan file
+- [x] T2. `roomplan validate` reads standard input and prints JSON
+- [x] T3. The plan file holds the rooms
+- [x] T4. `solve` keeps the rooms of the file, and `stayed = true` makes them final
+- [x] T5. A save follows the trip when its name changes
+
+The app: the base
+
+- [x] T6. A SvelteKit app in `web/`, with the look and the mise tasks
+- [x] T7. The server calls `roomplan`
+- [x] T8. The trip in the page, the step bar and the Trip step
+
+The steps of the input
+
+- [x] T9. The Students step
+- [x] T10. The Hotels step
+- [x] T11. Students and hotels from a file
+- [x] T12. The problems of a plan, each with a Fix button
+- [x] T13. Download and open a plan file
+
+The rooms
+
+- [x] T14. The Rooms step: names on beds
+- [x] T15. The roommates of a student
+- [x] T16. Reshuffle and Save
+- [x] T17. Stays that are over
+- [x] T18. A new trip, also with the same students
+
+The end
+
+- [x] T19. `mise run web` starts the app
+- [x] T20. The docs, the full check and the result
+
 ## Context
 
 A teacher takes a class on a trip with several hotels, often a few weeks apart. At each hotel, the students share a room
@@ -249,43 +288,6 @@ review can stop at any of them.
   commit.
 - The commit message gives the reason for the change. The commit also ticks the box of its task in this file.
 - A screen task compares the app with its artboard at 390 px and at 1280 px.
-
-- [x] T0. This plan
-
-The CLI: the plan file holds all of a trip
-
-- [ ] T1. `draft = true` marks an unfinished plan file
-- [ ] T2. `roomplan validate` reads standard input and prints JSON
-- [ ] T3. The plan file holds the rooms
-- [ ] T4. `solve` keeps the rooms of the file, and `stayed = true` makes them final
-- [ ] T5. A save follows the trip when its name changes
-
-The app: the base
-
-- [ ] T6. A SvelteKit app in `web/`, with the look and the mise tasks
-- [ ] T7. The server calls `roomplan`
-- [ ] T8. The trip in the page, the step bar and the Trip step
-
-The steps of the input
-
-- [ ] T9. The Students step
-- [ ] T10. The Hotels step
-- [ ] T11. Students and hotels from a file
-- [ ] T12. The problems of a plan, each with a Fix button
-- [ ] T13. Download and open a plan file
-
-The rooms
-
-- [ ] T14. The Rooms step: names on beds
-- [ ] T15. The roommates of a student
-- [ ] T16. Reshuffle and Save
-- [ ] T17. Stays that are over
-- [ ] T18. A new trip, also with the same students
-
-The end
-
-- [ ] T19. `mise run web` starts the app
-- [ ] T20. The docs, the full check and the result
 
 ### T1. `draft = true` marks an unfinished plan file
 
@@ -647,6 +649,39 @@ Look at: the "Result" section.
 - A second trip with the same students avoids the saved pairs where it can. (T18)
 - Tests cover the calls to the binary and the main flow, the Go checks pass, and `docs/usage.md` explains how to start
   the app. (T20)
+
+## Result
+
+All 20 tasks are done. `mise run web` builds and starts the app, and it prints the address for a phone. See
+[Web app](../docs/usage.md#web-app).
+
+Each line of "Done when" has a browser test, on a phone size and on a desktop size. These tests replace check 1. Checks 3,
+4 and 5 are done, in Chromium only. Check 2 is open: nobody has used the app on a real phone yet.
+
+### What changed from this plan
+
+- `validate` refuses a student or a hotel without a name. The CLI accepted both, and the app did not.
+- `--from n` marks the hotels before `n` as stayed in the exported plan file.
+- `saved_as` is also set when `solve` finds exactly these rooms in the history store.
+- A stayed hotel has the button "Change this hotel" on the Hotels step. Without it, an opened plan file with a wrong
+  finished stay has no way out, because the Rooms step then shows the problem and not the checkbox.
+- `mise run web` starts `web/start.ts` and not `node build`, because adapter-node prints only `http://0.0.0.0:3000`.
+- Each worker of the browser tests starts its own app with its own history store. With one shared app, a save in one test
+  changes the rooms of another test.
+- The file dialog for a plan file shows all files, because iOS can refuse to select a `.toml` file.
+
+### What in the design did not work in real use
+
+- "Save these rooms" sounds like a save of the trip, but it writes only the history store. The text after a save now also
+  says to download the plan file. The two saves are still easy to confuse.
+- The design has no place for the plan file except the text at the foot of the Rooms step. The header now has the
+  download and a menu.
+- A bed on a phone shows about 12 characters of a name. Two students with the same long first name look the same there.
+  The panel with the roommates shows the full name.
+- The design lets a new trip have the month and the name of an earlier trip. A save then replaces the earlier trip, and
+  the app does not ask. `docs/usage.md` has a warning.
+- Each reshuffle gives the plan file a new name, so a teacher can collect many files for one trip.
+- The steppers of the prototype never stop. In the app they stop at 1 and at 99.
 
 ## Not in this pass
 

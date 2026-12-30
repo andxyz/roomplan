@@ -97,12 +97,24 @@ func TestSolveExport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if exported.Seed != "000000" || len(exported.Students) != 21 {
+	if exported.Seed != "000000" || len(exported.Students) != 21 || len(exported.Hotels[2].Outcome) != 7 {
 		t.Errorf("got plan %+v", exported)
 	}
 	if _, _, err := run(t, "solve", path, "--seed", "000000", "--export"); !errors.Is(err, fs.ErrExist) {
 		t.Errorf("second export: got error %v, want fs.ErrExist", err)
 	}
+}
+
+func TestExportHoldsTheRooms(t *testing.T) {
+	path := copyExample(t)
+	if _, _, err := run(t, "solve", path, "--no-history", "--export"); err != nil {
+		t.Fatal(err)
+	}
+	text, err := os.ReadFile(filepath.Join(filepath.Dir(path), "2027-01-roomplan_k7m2xq.toml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	golden(t, "../../../testdata/example-rooms.toml", string(text))
 }
 
 func TestSolveSessionRerolls(t *testing.T) {
@@ -282,4 +294,191 @@ func TestSolveFrom(t *testing.T) {
 	if _, _, err := runWithInput(t, other, "solve", "-", "--db", db, "--from", "2"); err == nil || !strings.Contains(err.Error(), "does not have the rooms") {
 		t.Errorf("plan without a saved outcome: got error %v", err)
 	}
+}
+
+func loadRoomsExample(t *testing.T) *plan.Plan {
+	t.Helper()
+	p, err := plan.Load("../../testdata/example-rooms.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+func solvePlan(t *testing.T, p *plan.Plan, db string, flags ...string) []solver.Hotel {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "plan.toml")
+	if err := p.Save(path, false); err != nil {
+		t.Fatal(err)
+	}
+	out, _, err := run(t, append([]string{"solve", path, "--db", db, "--format", "json"}, flags...)...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var outcome struct{ Hotels []solver.Hotel }
+	if err := json.Unmarshal([]byte(out), &outcome); err != nil {
+		t.Fatal(err)
+	}
+	return outcome.Hotels
+}
+
+func checkRooms(t *testing.T, got solver.Hotel, want plan.Hotel, same bool) {
+	t.Helper()
+	outcome := plan.Outcome{}
+	for _, r := range got.Rooms {
+		outcome = append(outcome, r.Students)
+	}
+	if reflect.DeepEqual(outcome, want.Outcome) != same {
+		t.Errorf("%s: got rooms %v, and the file has %v. Want the same rooms: %v", got.Name, outcome, want.Outcome, same)
+	}
+}
+
+func TestSolveKeepsTheRoomsOfTheFile(t *testing.T) {
+	db := filepath.Join(t.TempDir(), "roomplan.db")
+	other := loadRoomsExample(t)
+	other.Name = "Autumn trip"
+	solvePlan(t, other, db, "--save") // the pairs of the file are now in the history of another trip
+	p := loadRoomsExample(t)
+	for i, h := range solvePlan(t, p, db) {
+		checkRooms(t, h, p.Hotels[i], true)
+	}
+}
+
+func TestSolveMakesNewRoomsFromTheFirstOutcomeThatDoesNotFit(t *testing.T) {
+	p := loadRoomsExample(t)
+	slices.Reverse(p.Hotels[0].Outcome[:10]) // other rooms than the solver makes for this seed
+	slices.Reverse(p.Hotels[2].Outcome)
+	p.Hotels[1].Outcome = p.Hotels[1].Outcome[1:]
+	for i, h := range solvePlan(t, p, filepath.Join(t.TempDir(), "roomplan.db")) {
+		checkRooms(t, h, p.Hotels[i], i == 0)
+	}
+}
+
+func TestSolveKeepsAStayedHotel(t *testing.T) {
+	db := filepath.Join(t.TempDir(), "roomplan.db")
+	p := loadRoomsExample(t)
+	p.Hotels[0].Stayed = true
+	p.Students = p.Students[1:] // Avery goes home
+	for _, flags := range [][]string{nil, {"--reroll"}, {"--seed", "000000"}} {
+		hotels := solvePlan(t, p, db, flags...)
+		checkRooms(t, hotels[0], p.Hotels[0], true)
+		for i, h := range hotels[1:] {
+			checkRooms(t, h, p.Hotels[i+1], false)
+			for _, r := range h.Rooms {
+				if slices.Contains(r.Students, "Avery") {
+					t.Errorf("%v: Avery is in room %d of %s", flags, r.Position, h.Name)
+				}
+			}
+		}
+	}
+}
+
+func TestNewSeedKeepsNoOtherRooms(t *testing.T) {
+	p := loadRoomsExample(t)
+	for i, h := range solvePlan(t, p, filepath.Join(t.TempDir(), "roomplan.db"), "--reroll") {
+		checkRooms(t, h, p.Hotels[i], false)
+	}
+}
+
+func TestFromKeepsTheRoomsOfTheFile(t *testing.T) {
+	p := loadRoomsExample(t)
+	db := filepath.Join(t.TempDir(), "roomplan.db") // it does not exist, so the rooms come from the file
+	hotels := solvePlan(t, p, db, "--from", "2", "--reroll")
+	checkRooms(t, hotels[0], p.Hotels[0], true)
+	checkRooms(t, hotels[1], p.Hotels[1], false)
+}
+
+func TestSessionRerollKeepsOnlyTheStayedHotels(t *testing.T) {
+	p := loadRoomsExample(t)
+	p.Hotels[0].Stayed = true
+	path := filepath.Join(t.TempDir(), "plan.toml")
+	if err := p.Save(path, false); err != nil {
+		t.Fatal(err)
+	}
+	if out, _, err := runInTerminal(t, "r\ne\nq\n", "solve", path, "--no-history"); err != nil {
+		t.Fatalf("%v. Output:\n%s", err, out)
+	}
+	exported, err := plan.Load(filepath.Join(filepath.Dir(path), filesBeside(t, path)[0]))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, h := range exported.Hotels {
+		if h.Stayed != (i == 0) || reflect.DeepEqual(h.Outcome, p.Hotels[i].Outcome) != (i == 0) {
+			t.Errorf("got hotel %d: %+v", i+1, h)
+		}
+	}
+}
+
+func TestSaveFollowsANewName(t *testing.T) {
+	path := copyExample(t)
+	dir := filepath.Dir(path)
+	if _, _, err := run(t, "solve", path, "--save", "--export"); err != nil {
+		t.Fatal(err)
+	}
+	exported := filepath.Join(dir, "2027-01-roomplan_k7m2xq.toml")
+	p, err := plan.Load(exported)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.SavedAs == nil || *p.SavedAs != p.Trip() {
+		t.Fatalf("got saved_as %v", p.SavedAs)
+	}
+	first := p.Hotels[0].Outcome
+
+	p.Name, p.Hotels[0].Outcome, p.Hotels[1].Outcome, p.Hotels[2].Outcome = "Ski trip", nil, nil, nil
+	if err := p.Save(exported, true); err != nil {
+		t.Fatal(err)
+	}
+	out, _, err := run(t, "solve", exported, "--format", "json")
+	if err != nil || !strings.Contains(out, `"saved": false`) {
+		t.Errorf("a renamed trip must not count as saved. Got error %v and output:\n%s", err, out)
+	}
+	solveAndSave(t, exported)
+	saved, err := readStore(filepath.Join(dir, "roomplan.db"), (*store.Store).Outcomes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(saved) != 1 || saved[0].ID != 1 || saved[0].Name != "Ski trip" {
+		t.Errorf("got outcomes %+v", saved)
+	}
+	for i, r := range saved[0].Hotels[0].Rooms { // the same seed gives the same rooms, because the trip does not avoid its own pairs
+		if !slices.Equal(r.Students, first[i]) {
+			t.Errorf("got room %v, want %v", r, first[i])
+		}
+	}
+}
+
+func TestSavedField(t *testing.T) {
+	path := copyExample(t)
+	for _, tt := range []struct {
+		flags []string
+		want  bool
+	}{
+		{nil, false},
+		{[]string{"--save"}, true},
+		{nil, true},
+		{[]string{"--reroll"}, false},
+		{[]string{"--no-history"}, false},
+	} {
+		out, _, err := run(t, append([]string{"solve", path, "--format", "json"}, tt.flags...)...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(out, `"saved": true`); got != tt.want {
+			t.Errorf("solve %v: got saved %v, want %v", tt.flags, got, tt.want)
+		}
+	}
+}
+
+func TestExportHoldsTheStayedHotel(t *testing.T) {
+	path := copyExample(t)
+	solveAndSave(t, path)
+	if _, _, err := run(t, "solve", path, "--from", "2", "--export"); err != nil {
+		t.Fatal(err)
+	}
+	text, err := os.ReadFile(filepath.Join(filepath.Dir(path), "2027-01-roomplan_k7m2xq.toml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	golden(t, "../../../testdata/example-stayed.toml", string(text))
 }

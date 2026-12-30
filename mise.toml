@@ -25,3 +25,71 @@ description = "Check the rooms of the 100 solver cases with OR-Tools CP-SAT"
 depends = ["build"]
 tools = { uv = "0.13.12" }
 run = "uv run --script tools/verify_solver.py"
+
+[tasks.web]
+description = "Build and start the web app"
+depends = ["build", "web_build"]
+dir = "web"
+tools = { node = "26.7.0" }
+env = { HOST = "0.0.0.0", ROOMPLAN_BIN = "{{config_root}}/bin/roomplan", ROOMPLAN_DB = "{{get_env(name='ROOMPLAN_DB', default=config_root ~ '/roomplan.db')}}" }
+run = "node start.ts"
+
+[tasks.web_setup]
+description = "Install the packages of the web app"
+dir = "web"
+tools = { node = "26.7.0", pnpm = "12.29.0" }
+run = "pnpm install --frozen-lockfile"
+
+[tasks.web_dev]
+description = "Start the dev server of the web app"
+depends = ["build", "web_setup"]
+dir = "web"
+tools = { node = "26.7.0", pnpm = "12.29.0" }
+env = { ROOMPLAN_BIN = "{{config_root}}/bin/roomplan", ROOMPLAN_DB = "{{get_env(name='ROOMPLAN_DB', default=config_root ~ '/roomplan.db')}}" }
+run = "pnpm run dev --host 0.0.0.0"
+
+[tasks.web_build]
+description = "Build the web app to web/build"
+depends = ["web_setup"]
+dir = "web"
+tools = { node = "26.7.0", pnpm = "12.29.0" }
+run = "pnpm run build"
+
+[tasks.web_lint_only]
+description = "Check the format, the lint rules and the types of the web app"
+depends = ["web_setup"]
+dir = "web"
+tools = { node = "26.7.0", pnpm = "12.29.0" }
+run = ["pnpm run lint", "pnpm run check"]
+
+[tasks.web_test]
+description = "Run the unit tests of the web app"
+depends = ["build", "web_setup"]
+dir = "web"
+tools = { node = "26.7.0", pnpm = "12.29.0" }
+run = "pnpm run test"
+
+[tasks.web_setup_browser]
+description = "Download the Chromium of Playwright"
+depends = ["web_setup"]
+dir = "web"
+tools = { node = "26.7.0", pnpm = "12.29.0" }
+run = "pnpm exec playwright install --only-shell chromium"
+
+[tasks.web_test_browser]
+description = "Run the browser tests on the built web app"
+depends = ["build", "web_build", "web_setup_browser"]
+dir = "web"
+tools = { node = "26.7.0", pnpm = "12.29.0" }
+run = "pnpm run test:browser"
+
+[tasks.test_everything]
+description = "Run all checks of the Go code and of the web app"
+run = [
+  { task = "test" },
+  { task = "lint_only" },
+  { task = "check_wasm" },
+  { task = "web_lint_only" },
+  { task = "web_test" },
+  { task = "web_test_browser" },
+]

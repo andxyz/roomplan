@@ -37,9 +37,11 @@ func (p *Plan) ValidateStudents() error {
 	}
 	var problems []error
 	seen := map[string]bool{}
-	for _, name := range p.Students {
+	for i, name := range p.Students {
 		key := NameKey(name)
-		if seen[key] {
+		if key == "" {
+			problems = append(problems, fmt.Errorf("student %d has no name", i+1))
+		} else if seen[key] {
 			problems = append(problems, fmt.Errorf("student %q is in the list more than once", name))
 		}
 		seen[key] = true
@@ -53,8 +55,10 @@ func (p *Plan) ValidateHotels() error {
 	}
 	var problems []error
 	seen := map[string]bool{}
-	for _, h := range p.Hotels {
-		if seen[h.Name] {
+	for i, h := range p.Hotels {
+		if strings.TrimSpace(h.Name) == "" {
+			problems = append(problems, fmt.Errorf("hotel %d has no name", i+1))
+		} else if seen[h.Name] {
 			problems = append(problems, fmt.Errorf("hotel %q is in the plan more than once", h.Name))
 		}
 		seen[h.Name] = true
@@ -63,7 +67,14 @@ func (p *Plan) ValidateHotels() error {
 				problems = append(problems, fmt.Errorf("hotel %q has a room with size %d and count %d, but both must be 1 or more", h.Name, r.Size, r.Count))
 			}
 		}
-		if h.Beds() < len(p.Students) {
+		if h.Stayed {
+			if !h.HasOutcome() {
+				problems = append(problems, fmt.Errorf("hotel %q has stayed = true, but its outcome does not fit its rooms", h.Name))
+			}
+			if i > 0 && !p.Hotels[i-1].Stayed {
+				problems = append(problems, fmt.Errorf("hotel %q has stayed = true, but hotel %q before it does not", h.Name, p.Hotels[i-1].Name))
+			}
+		} else if h.Beds() < len(p.Students) {
 			problems = append(problems, fmt.Errorf("hotel %q has %d beds for %d students", h.Name, h.Beds(), len(p.Students)))
 		}
 	}

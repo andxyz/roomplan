@@ -1,0 +1,29 @@
+{
+  "plan": {
+    "schema": 1,
+    "draft": true,
+    "name": "Trip",
+    "month": "2027-01",
+    "seed": "k7m2xq",
+    "students": [
+      "Avery"
+    ],
+    "hotels": [
+      {
+        "name": "First hotel",
+        "outcome": [
+          [
+            "Avery"
+          ]
+        ],
+        "rooms": [
+          {
+            "size": 1,
+            "count": 1
+          }
+        ]
+      }
+    ]
+  },
+  "problems": []
+}
