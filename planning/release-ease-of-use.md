@@ -16,7 +16,7 @@ The server in Go
 
 The web app without Node.js at run time
 
-- [ ] DX5. The web app is static files inside `roomplan_web`
+- [x] DX5. The web app is static files inside `roomplan_web`
 
 The release
 

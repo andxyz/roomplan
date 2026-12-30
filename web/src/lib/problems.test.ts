@@ -1,10 +1,7 @@
-import { resolve } from 'node:path';
 import { expect, test } from 'vitest';
 import { toTOML, type Plan } from './plan.ts';
 import { findProblems } from './problems.ts';
-import { read } from './server/roomplan.ts';
-
-process.env.ROOMPLAN_BIN = resolve('../bin/roomplan');
+import { validate } from './test/cli.ts';
 
 const plan = (change: (plan: Plan) => void = () => {}): Plan => {
 	const valid: Plan = {
@@ -78,9 +75,9 @@ const cases: [name: string, change: (plan: Plan) => void, texts: string[]][] = [
 	]
 ];
 
-test.each(cases)('%s', async (_, change, texts) => {
+test.each(cases)('%s', (_, change, texts) => {
 	const changed = plan(change);
 	expect(findProblems(changed).map((p) => p.text)).toEqual(texts);
-	const { problems } = await read(toTOML(changed));
+	const { problems } = validate(toTOML(changed));
 	expect(problems.length > 0, `problems of the CLI: ${problems.join('; ')}`).toBe(texts.length > 0);
 });

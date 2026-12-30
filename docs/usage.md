@@ -247,28 +247,41 @@ Print the version of the program.
 
 ## Web app
 
-The web app does the same work as `roomplan setup` and `roomplan solve` in a browser, on a phone or on a desktop. It is a
-SvelteKit app in `web/`. The mise tasks install the correct versions of Node.js and pnpm. A build of `roomplan` does not
-need them.
-
-Start the app from the folder of the repository:
-
-```sh
-mise run web
-```
-
-The task builds `roomplan` and the app. It then prints the address for this computer and the address for a phone:
+The web app does the same work as `roomplan setup` and `roomplan solve` in a browser. The program `roomplan_web` holds the
+full web app and its server. It needs no other program.
 
 ```text
-On this computer: http://localhost:3000
-On your phone:    http://192.168.1.20:3000
+$ roomplan_web
+Roomplan is running. Press Ctrl+C to stop it.
+On this computer: http://localhost:7666
+History store:    /Users/sam/Library/Application Support/roomplan/roomplan.db
 ```
 
-The phone must be on the same network as the computer. A computer with a VPN or a virtual machine has more than one
-address. Try them in turn. If the phone cannot open any address, check the firewall of the computer. Press Ctrl+C to stop
-the app.
+`roomplan_web` also opens the address in the browser. If Roomplan is already running, it opens the browser and stops.
 
-The app has no login, and each device on the network can open it. Use it on a network that you trust.
+| Flag | Effect |
+|---|---|
+| `--host <address>` | Listen on this address. The default is `127.0.0.1`, and then only this computer can open the app. |
+| `--port <number>` | Listen on this port. The default is 7666. |
+| `--db <path>` | Use this file as the history store |
+| `--no-open` | Do not open the browser |
+| `--version` | Print the version of the program |
+
+The history store of the app is the path after `--db`, or else the path in `ROOMPLAN_DB`, or else `roomplan.db` in the
+settings folder of the user, as in the example. The CLI has [another default](#history-store). Set `ROOMPLAN_DB` to use
+one store for both.
+
+### Use the app on a phone
+
+```sh
+roomplan_web --host 0.0.0.0
+```
+
+The start then also prints an address for a phone, for example `http://192.168.1.20:7666`. The phone must be on the same
+network as the computer. A computer with a VPN or a virtual machine has more than one address. Try them in turn. If the
+phone cannot open any address, check the firewall of the computer.
+
+The app has no login, and with this flag each device on the network can open it. Use it on a network that you trust.
 
 ### Work with the app
 
@@ -299,21 +312,18 @@ replaces that trip.
 
 The browser sends the trip to the app on your computer, and to no other place.
 
-### Settings of the app
+### Work on the code of the app
 
-The server of the app starts the `roomplan` program for each request. The mise tasks set these environment variables:
-
-| Variable | Meaning |
-|---|---|
-| `ROOMPLAN_BIN` | The path of the `roomplan` program. The tasks use `bin/roomplan`. |
-| `ROOMPLAN_DB` | The path of the history store. The tasks use `roomplan.db` in the folder of the repository, or your own value. |
-| `PORT` | The port of `mise run web`. The default is 3000. |
-
-These tasks are for a developer of the app:
+The pages are a SvelteKit app in `web/`, and the server is in `internal/server`. The mise tasks install the correct
+versions of Node.js and pnpm. A build of `roomplan` does not need them.
 
 | Task | Effect |
 |---|---|
+| `mise run web` | Build `bin/roomplan_web` and start it on port 3000, also for a phone. `PORT` sets another port. |
 | `mise run web_dev` | Start the dev server on port 5173, also for other devices on the network |
-| `mise run web_build` | Build the app to `web/build` |
+| `mise run web_build` | Build the pages to `web/build`, and `bin/roomplan_web` with these pages in it |
 | `mise run web_setup` | Install the packages of the app. The other tasks do this for you. |
 | `mise run web_setup_browser` | Download the browser for `web_test_browser`, which also does this for you |
+
+`web` and `web_dev` use the history store `roomplan.db` in the folder of the repository, or the path in `ROOMPLAN_DB`. After
+a change to the Go code, stop `web_dev` and start it again.
