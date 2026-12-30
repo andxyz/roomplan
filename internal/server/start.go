@@ -17,7 +17,10 @@ import (
 	"time"
 )
 
+const LocalHost = "127.0.0.1" // only this computer can open this address
+
 type Options struct {
+	Host   string
 	Port   int
 	DB     string // empty for the default path
 	NoOpen bool
@@ -30,7 +33,10 @@ var openBrowser = func(url string) error { // a variable, so that a test opens n
 func Start(out io.Writer, o Options) error { // returns only for an error, or when Roomplan already runs
 	if version, ok := runningVersion(o.Port); ok {
 		fmt.Fprintf(out, "Roomplan is already running in another window (%s).\n", version)
-		show(out, o)
+		if o.Host != LocalHost {
+			fmt.Fprintf(out, "To use --host %s, first stop it there.\n", o.Host)
+		}
+		show(out, fmt.Sprintf("http://localhost:%d", o.Port), o.NoOpen)
 		return nil
 	}
 	db, err := storePath(o.DB)
@@ -40,25 +46,42 @@ func Start(out io.Writer, o Options) error { // returns only for an error, or wh
 	if err := os.MkdirAll(filepath.Dir(db), 0o700); err != nil { // the store holds names of students
 		return err
 	}
-	listener, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(o.Port)))
+	listener, err := net.Listen("tcp", net.JoinHostPort(o.Host, strconv.Itoa(o.Port)))
 	if errors.Is(err, syscall.EADDRINUSE) {
 		return fmt.Errorf("another program uses port %d. Choose another port, for example: roomplan_web --port %d", o.Port, o.Port+1)
 	}
 	if err != nil {
 		return err
 	}
-	o.Port = listener.Addr().(*net.TCPAddr).Port
 	fmt.Fprintln(out, "Roomplan is running. Press Ctrl+C to stop it.")
-	show(out, o)
+	local, network := addresses(listener.Addr().(*net.TCPAddr))
+	show(out, local, o.NoOpen)
+	for _, url := range network {
+		fmt.Fprintln(out, "On your phone:   ", url)
+	}
 	fmt.Fprintln(out, "History store:   ", db)
 	server := http.Server{Handler: (&Server{DB: db}).Handler(), ReadHeaderTimeout: 10 * time.Second}
 	return server.Serve(listener)
 }
 
-func show(out io.Writer, o Options) {
-	url := fmt.Sprintf("http://localhost:%d", o.Port)
+func addresses(a *net.TCPAddr) (local string, network []string) {
+	if !a.IP.IsUnspecified() && !a.IP.IsLoopback() {
+		return "http://" + a.String(), nil
+	}
+	if a.IP.IsUnspecified() {
+		all, _ := net.InterfaceAddrs()
+		for _, address := range all {
+			if ip, ok := address.(*net.IPNet); ok && ip.IP.To4() != nil && !ip.IP.IsLoopback() {
+				network = append(network, fmt.Sprintf("http://%s:%d", ip.IP, a.Port))
+			}
+		}
+	}
+	return fmt.Sprintf("http://localhost:%d", a.Port), network
+}
+
+func show(out io.Writer, url string, noOpen bool) {
 	fmt.Fprintln(out, "On this computer:", url)
-	if o.NoOpen {
+	if noOpen {
 		return
 	}
 	if err := openBrowser(url); err != nil {

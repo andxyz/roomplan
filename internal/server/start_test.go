@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -66,7 +67,7 @@ func TestStart(t *testing.T) {
 	defer func() { openBrowser = real }()
 
 	db := filepath.Join(t.TempDir(), "new folder", "roomplan.db")
-	port, lines := startServer(t, Options{DB: db, NoOpen: true})
+	port, lines := startServer(t, Options{Host: LocalHost, DB: db, NoOpen: true})
 	if lines.Scan(); lines.Text() != "History store:    "+db {
 		t.Errorf("got the line %q", lines.Text())
 	}
@@ -78,7 +79,7 @@ func TestStart(t *testing.T) {
 	}
 
 	var out bytes.Buffer
-	if err := Start(&out, Options{Port: port}); err != nil || !strings.Contains(out.String(), "already running") {
+	if err := Start(&out, Options{Host: LocalHost, Port: port}); err != nil || !strings.Contains(out.String(), "already running") {
 		t.Errorf("second start: %v\n%s", err, &out)
 	}
 	if want := "http://localhost:" + strconv.Itoa(port); len(opened) != 1 || opened[0] != want {
@@ -86,10 +87,27 @@ func TestStart(t *testing.T) {
 	}
 }
 
+func TestAddresses(t *testing.T) {
+	for host, want := range map[string]string{
+		"127.0.0.1":    "http://localhost:7666",
+		"0.0.0.0":      "http://localhost:7666",
+		"192.168.1.20": "http://192.168.1.20:7666",
+	} {
+		local, network := addresses(&net.TCPAddr{IP: net.ParseIP(host), Port: 7666})
+		if local != want {
+			t.Errorf("%s: got %s, want %s", host, local, want)
+		}
+		if host != "0.0.0.0" && network != nil {
+			t.Errorf("%s: got the addresses %q for a phone", host, network)
+		}
+	}
+}
+
 func TestStartOnThePortOfAnotherProgram(t *testing.T) {
 	other := httptest.NewServer(http.NotFoundHandler())
 	defer other.Close()
-	err := Start(io.Discard, Options{Port: portOf(t, other.URL), DB: filepath.Join(t.TempDir(), "roomplan.db"), NoOpen: true})
+	o := Options{Host: LocalHost, Port: portOf(t, other.URL), DB: filepath.Join(t.TempDir(), "roomplan.db"), NoOpen: true}
+	err := Start(io.Discard, o)
 	if err == nil || !strings.Contains(err.Error(), "--port") {
 		t.Errorf("got %v", err)
 	}

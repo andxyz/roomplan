@@ -40,7 +40,7 @@ func call(t *testing.T, s *Server, method, path string, body any) (int, answer) 
 		t.Fatal(err)
 	}
 	w := httptest.NewRecorder()
-	s.Handler().ServeHTTP(w, httptest.NewRequest(method, path, strings.NewReader(string(text))))
+	s.Handler().ServeHTTP(w, httptest.NewRequest(method, "http://localhost"+path, strings.NewReader(string(text))))
 	var a answer
 	if w.Header().Get("Content-Type") == "application/json" {
 		if err := json.Unmarshal(w.Body.Bytes(), &a); err != nil {

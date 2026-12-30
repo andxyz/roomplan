@@ -26,7 +26,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/rooms", s.rooms)
 	mux.Handle("GET /api/", http.NotFoundHandler())
 	mux.HandleFunc("GET /", s.file)
-	return mux
+	return checkHost(http.NewCrossOriginProtection().Handler(mux))
 }
 
 func Version() string {

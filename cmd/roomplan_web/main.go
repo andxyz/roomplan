@@ -15,6 +15,7 @@ func main() {
 		flags.PrintDefaults()
 	}
 	var o server.Options
+	flags.StringVar(&o.Host, "host", server.LocalHost, "`address` to listen on. With 0.0.0.0, each device on your network can open the app")
 	flags.IntVar(&o.Port, "port", 7666, "`number` of the port to listen on")
 	flags.StringVar(&o.DB, "db", "", "`file` of the history store (default $ROOMPLAN_DB or roomplan.db in your settings folder)")
 	flags.BoolVar(&o.NoOpen, "no-open", false, "do not open the browser")
