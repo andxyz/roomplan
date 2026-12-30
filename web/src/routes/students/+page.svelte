@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import FileHelp from '#lib/components/FileHelp.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import ImportButton from '#lib/components/ImportButton.svelte';
 	import StepNote from '#lib/components/StepNote.svelte';
 	import { nameKey, repeatedKeys } from '#lib/plan.ts';
 	import { trip } from '#lib/trip.svelte.ts';
@@ -21,6 +23,8 @@
 	function paste(event: ClipboardEvent) {
 		if (trip.pasteStudents(event.clipboardData?.getData('text') ?? '')) event.preventDefault();
 	}
+
+	const example = 'name\nAvery Example\nBlake Example';
 </script>
 
 <svelte:head><title>Students · Roomplan</title></svelte:head>
@@ -40,8 +44,9 @@
 		</label>
 		<button class="outline-button">Add</button>
 	</form>
-	{#if students.length}
-		<div class="flex flex-wrap gap-2">
+	<div class="flex flex-wrap gap-2">
+		<ImportButton accept=".csv,.txt" label="Student file" onfile={(file: File) => trip.importStudents(file)} />
+		{#if students.length}
 			<button
 				type="button"
 				class="outline-button border-transparent bg-transparent"
@@ -49,8 +54,8 @@
 			>
 				Remove all
 			</button>
-		</div>
-	{/if}
+		{/if}
+	</div>
 	<StepNote step="students" />
 </div>
 
@@ -82,5 +87,11 @@
 		{/each}
 	</ol>
 {/if}
+
+<FileHelp
+	title="What the file should look like"
+	text="A CSV with a “name” column, or a text file with one name per line. From Excel, save as CSV UTF-8."
+	{example}
+/>
 
 <a href={resolve('/hotels')} class="primary-button w-full max-w-89.5">Next: Hotels</a>

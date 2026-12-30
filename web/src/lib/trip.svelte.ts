@@ -1,10 +1,11 @@
+import { readHotels, readStudents, readText } from './roster.ts';
 import { cleanName, nameKey, newPlan, plural, type Plan } from './plan.ts';
 
 const storageKey = 'roomplan';
 
 export type Step = 'trip' | 'students' | 'hotels' | 'rooms';
 
-type Note = { step: Step; text: string; before?: Plan; after: string };
+type Note = { step: Step; text: string; bad?: boolean; before?: Plan; after: string };
 
 export class Trip {
 	plan = $state<Plan>(newPlan());
@@ -21,9 +22,16 @@ export class Trip {
 		sessionStorage.setItem(storageKey, JSON.stringify({ plan: this.plan }));
 	}
 
-	addStudents(names: string[]) {
+	addStudents(names: string[], from = '') {
 		names = names.map(cleanName).filter(Boolean);
-		this.#change('students', `Added ${plural(names.length, 'name')}.`, () => this.plan.students.push(...names));
+		const text = `Added ${plural(names.length, 'name')}${from}.`;
+		this.#change('students', text, () => this.plan.students.push(...names));
+	}
+
+	importStudents(file: File) {
+		return this.#import('students', file, (text) => {
+			this.addStudents(readStudents(text, file.name), ` from ${file.name}`);
+		});
 	}
 
 	pasteStudents(text: string): boolean {
@@ -52,6 +60,22 @@ export class Trip {
 
 	hotelName(i: number): string {
 		return cleanName(this.plan.hotels[i].name) || `hotel ${i + 1}`;
+	}
+
+	importHotels(file: File) {
+		return this.#import('hotels', file, (text) => {
+			const hotels = readHotels(text);
+			const note = `Added ${plural(hotels.length, 'hotel')} from ${file.name}.`;
+			this.#change('hotels', note, () => this.plan.hotels.push(...hotels));
+		});
+	}
+
+	async #import(step: Step, file: File, use: (text: string) => void) {
+		try {
+			use(readText(await file.arrayBuffer()));
+		} catch (error) {
+			this.#note = { step, text: (error as Error).message, bad: true, after: JSON.stringify(this.plan) };
+		}
 	}
 
 	#change(step: Step, text: string, edit: () => void) {

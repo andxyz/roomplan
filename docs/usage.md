@@ -258,6 +258,9 @@ need them.
 | `mise run web_setup` | Install the packages of the app. The other tasks do this for you. |
 | `mise run web_setup_browser` | Download the browser for `web_test_browser`, which also does this for you |
 
+**Import a file** on the Students step and on the Hotels step reads the same files as `setup`. See
+[`roomplan template`](#roomplan-template-studentshotels) for the formats.
+
 The server of the app starts the `roomplan` program for each request. It reads two environment variables, and it does not
 start without them. `mise run web_dev` sets both.
 

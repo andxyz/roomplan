@@ -8,7 +8,7 @@
 
 <div aria-live="polite" class={['flex flex-wrap items-center gap-x-3 gap-y-1', !note && 'sr-only']}>
 	{#if note}
-		<p class="text-muted">{note.text}</p>
+		<p class={note.bad ? 'font-semibold text-warn' : 'text-muted'}>{note.text}</p>
 		{#if note.before}
 			<button type="button" class="outline-button" onclick={() => trip.undo()}>Undo</button>
 		{/if}

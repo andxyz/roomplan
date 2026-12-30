@@ -34,6 +34,10 @@
 	@apply flex w-10 cursor-pointer items-center justify-center text-primary -outline-offset-2 disabled:cursor-default disabled:opacity-35;
 }
 
+@utility disclosure {
+	@apply flex min-h-11 cursor-pointer items-center font-semibold text-primary underline underline-offset-3;
+}
+
 @utility field-label {
 	@apply flex min-w-0 flex-col gap-1.5 font-semibold;
 }
