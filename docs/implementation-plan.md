@@ -99,6 +99,7 @@ count = 3
 | `seed` | string | Seed for the solver. |
 | `students` | array of strings | One name per student. |
 | `hotels` | array of tables | The hotels in trip order. Each has a `name` and a list of `rooms`. |
+| `hotels.stayed` | boolean | Optional. `true` when the stay is over. The rooms of the hotel are then final. |
 | `hotels.outcome` | array of arrays of strings | Optional. The names in each room, in room order. An empty room is `[]`. |
 | `hotels.rooms` | array of tables | `count` rooms with `size` beds each. |
 
@@ -120,11 +121,25 @@ Validation reports all problems of a file in one pass. The rules are:
 - Student names are unique. The comparison ignores case and extra spaces.
 - Hotel names are unique in the plan.
 - `size` and `count` are 1 or more.
-- Each hotel has at least as many beds as the plan has students. More beds than students is valid.
+- Each hotel has at least as many beds as the plan has students. More beds than students is valid. This rule does not
+  apply to a stayed hotel.
+- The stayed hotels are the first hotels. Each one has an `outcome` with one list for each room, and no list is longer
+  than its room.
 - The file has no unknown key. A typing error such as `student = [...]` is then an error, and not an empty list.
 
 A plan with `draft = true` must have correct TOML, known keys and correct types. The other rules do not apply until the
 plan is complete. `solve` refuses a draft.
+
+### Rooms that `solve` keeps
+
+1. A stayed hotel keeps its rooms.
+2. After the stayed hotels, a hotel keeps its rooms while its `outcome` puts each student of the plan into one bed and
+   holds no other name.
+3. From the first hotel where this is not so, the solver makes new rooms for that hotel and for each later hotel. A later
+   hotel avoids the pairs of the hotels before it, so its old rooms are out of date too.
+4. With a new seed (`--seed`, `--reroll` or the key `r`), only the stayed hotels keep their rooms.
+5. `--from n` marks the hotels before `n` as stayed. If the plan file has no rooms for them, they come from the history
+   store.
 
 ## Solver
 
@@ -253,7 +268,7 @@ roomplan version                            Print the version
 | `--format text\|json` | Set the output format. The default is `text`. |
 | `--db <path>` | Set the path of the history store |
 | `--no-history` | Do not read or write the history store |
-| `--from <n>` | Keep the saved outcome of the hotels before hotel `n` |
+| `--from <n>` | Keep the outcome of the hotels before hotel `n`, as `stayed = true` does |
 
 `roomplan solve -` reads the plan from standard input.
 

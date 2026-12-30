@@ -58,10 +58,8 @@ func newSolveCommand() *cobra.Command {
 					return err
 				}
 			}
-			if from != 1 {
-				if err := s.keepHotelsBefore(from); err != nil {
-					return err
-				}
+			if err := s.keepRooms(from, seed != "" || reroll); err != nil {
+				return err
 			}
 			s.solve()
 			if !asJSON && !save && !export && isInteractive(cmd) {
@@ -98,7 +96,7 @@ func newSolveCommand() *cobra.Command {
 	cmd.Flags().BoolVar(&reroll, "reroll", false, "use a new random seed")
 	cmd.Flags().BoolVar(&save, "save", false, "save the outcome to the history store")
 	cmd.Flags().BoolVar(&export, "export", false, "write the plan file with the seed and the rooms of this outcome")
-	cmd.Flags().IntVar(&from, "from", 1, "keep the saved rooms of the hotels before this hotel number")
+	cmd.Flags().IntVar(&from, "from", 1, "keep the rooms of the hotels before this hotel number")
 	cmd.Flags().BoolVar(&noHistory, "no-history", false, "do not read or write the history store")
 	cmd.MarkFlagsMutuallyExclusive("seed", "reroll")
 	cmd.MarkFlagsMutuallyExclusive("save", "no-history")
@@ -115,7 +113,8 @@ type session struct {
 	dir     string
 	db      string // empty with --no-history
 	history solver.History
-	kept    []solver.Hotel
+	kept    []solver.Hotel // the first hotels, whose rooms come from the plan file or the history store
+	stayed  int            // how many of the kept hotels keep their rooms with a new seed too
 	hotels  []solver.Hotel
 	saved   bool
 }
@@ -135,20 +134,64 @@ func (s *session) readHistory() error {
 	return err
 }
 
-func (s *session) keepHotelsBefore(from int) error {
-	if from < 1 || from > len(s.plan.Hotels) {
-		return fmt.Errorf("--from is %d, but the plan has hotels 1 to %d", from, len(s.plan.Hotels))
+func (s *session) keepRooms(from int, newSeed bool) error {
+	hotels := s.plan.Hotels
+	if from < 1 || from > len(hotels) {
+		return fmt.Errorf("--from is %d, but the plan has hotels 1 to %d", from, len(hotels))
 	}
+	var saved []solver.Hotel
+	for i, h := range hotels {
+		if !h.Stayed && i >= from-1 {
+			break
+		}
+		if h.HasOutcome() {
+			s.kept = append(s.kept, s.hotelOfFile(h))
+			continue
+		}
+		if saved == nil {
+			var err error
+			if saved, err = s.savedHotels(from); err != nil {
+				return err
+			}
+		}
+		s.kept = append(s.kept, saved[i])
+	}
+	s.stayed = len(s.kept)
+	for _, h := range hotels[s.stayed:] {
+		if newSeed || !s.plan.OutcomeFits(h) {
+			break // a later hotel avoids the pairs of this one, so its rooms are out of date too
+		}
+		s.kept = append(s.kept, s.hotelOfFile(h))
+	}
+	return nil
+}
+
+func (s *session) hotelOfFile(h plan.Hotel) solver.Hotel {
+	spelling := map[string]string{} // the list of students can have a new spelling of a name
+	for _, name := range s.plan.Students {
+		spelling[plan.NameKey(name)] = name
+	}
+	hotel := solver.Hotel{Name: h.Name}
+	for i, size := range h.RoomSizes() {
+		room := solver.Room{Position: i + 1, Size: size, Students: []string{}}
+		for _, name := range h.Outcome[i] {
+			room.Students = append(room.Students, cmp.Or(spelling[plan.NameKey(name)], name))
+		}
+		hotel.Rooms = append(hotel.Rooms, room)
+	}
+	return hotel
+}
+
+func (s *session) savedHotels(from int) ([]solver.Hotel, error) {
 	outcomes, err := readStore(s.db, (*store.Store).Outcomes)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	i := slices.IndexFunc(outcomes, func(o store.Outcome) bool { return o.Month == s.plan.Month && o.Name == s.plan.Name })
 	if i < 0 || len(outcomes[i].Hotels) < from-1 {
-		return fmt.Errorf("--from is %d, but the history store does not have the rooms of the hotels before it", from)
+		return nil, fmt.Errorf("--from is %d, but the history store does not have the rooms of the hotels before it", from)
 	}
-	s.kept = outcomes[i].Hotels[:from-1]
-	return nil
+	return outcomes[i].Hotels, nil
 }
 
 func (s *session) solve() {
@@ -159,6 +202,7 @@ func (s *session) solve() {
 			outcome[j] = r.Students
 		}
 		s.plan.Hotels[i].Outcome = outcome
+		s.plan.Hotels[i].Stayed = i < s.stayed && s.plan.Hotels[i].HasOutcome()
 	}
 }
 
@@ -191,6 +235,7 @@ func (s *session) interact() error {
 			return err
 		case "r":
 			s.plan.Seed = plan.NewSeed()
+			s.kept = s.kept[:s.stayed]
 			s.solve()
 			s.writeText()
 		case "e":

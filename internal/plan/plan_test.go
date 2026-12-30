@@ -114,6 +114,9 @@ func TestValidate(t *testing.T) {
 		{"same hotel", func(p *Plan) { p.Hotels[1].Name = "First hotel" }, `hotel "First hotel" is in the plan more than once`},
 		{"room size", func(p *Plan) { p.Hotels[0].Rooms[1].Size = 0 }, "size 0 and count 1"},
 		{"room count", func(p *Plan) { p.Hotels[0].Rooms[1].Count = -1 }, "size 1 and count -1"},
+		{"stayed without rooms", func(p *Plan) { p.Hotels[0].Stayed = true }, `hotel "First hotel" has stayed = true, but its outcome does not fit its rooms`},
+		{"stayed with a full room", func(p *Plan) { p.Hotels[0].Stayed, p.Hotels[0].Outcome = true, Outcome{{"A"}, {"B", "C"}} }, "does not fit its rooms"},
+		{"stayed too early", func(p *Plan) { p.Hotels[1].Stayed, p.Hotels[1].Outcome = true, Outcome{{"A"}} }, `hotel "First hotel" before it does not`},
 		{"too few beds", func(p *Plan) { p.Hotels[1].Rooms[0].Size = 2 }, `hotel "Second hotel" has 2 beds for 3 students`},
 	}
 	for _, tt := range tests {
@@ -125,6 +128,40 @@ func TestValidate(t *testing.T) {
 				t.Errorf("got error %v, want %q", err, tt.want)
 			}
 		})
+	}
+}
+
+func TestValidateAcceptsAStayedHotelForOtherStudents(t *testing.T) {
+	p := validPlan()
+	p.Hotels[0].Stayed = true
+	p.Hotels[0].Outcome = Outcome{{"Avery", "Casey"}, {}} // Casey left the trip
+	p.Students = append(p.Students, "Devon")              // and hotel 1 has 3 beds only
+	if err := p.Validate(); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestOutcomeFits(t *testing.T) {
+	p := validPlan()
+	p.Students = Students{"Avery", "Blake", "Casey"}
+	for _, tt := range []struct {
+		name    string
+		outcome Outcome
+		want    bool
+	}{
+		{"fits", Outcome{{"Avery", " BLAKE"}, {"Casey"}}, true},
+		{"no outcome", nil, false},
+		{"a room is missing", Outcome{{"Avery", "Blake"}}, false},
+		{"a room is too full", Outcome{{"Avery"}, {"Blake", "Casey"}}, false},
+		{"a student is missing", Outcome{{"Avery", "Blake"}, {}}, false},
+		{"a student has two beds", Outcome{{"Avery", "Blake"}, {"Avery"}}, false},
+		{"another person", Outcome{{"Avery", "Blake"}, {"Devon"}}, false},
+	} {
+		h := p.Hotels[0]
+		h.Outcome = tt.outcome
+		if got := p.OutcomeFits(h); got != tt.want {
+			t.Errorf("%s: got %v, want %v", tt.name, got, tt.want)
+		}
 	}
 }
 

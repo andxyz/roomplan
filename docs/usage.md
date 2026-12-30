@@ -73,6 +73,16 @@ outcome = [
 ]
 ```
 
+`roomplan solve` keeps these rooms, so the file always shows the rooms that you exported:
+
+- A hotel keeps its rooms while each student of the plan has one bed in them.
+- If you change the students or the rooms of a hotel, Roomplan makes new rooms for that hotel and for each later hotel.
+- `--seed`, `--reroll` and the key `r` make new rooms for all hotels.
+
+`stayed = true` in a hotel means that the stay is over. Its rooms are then final, and the rules above do not change
+them. The stayed hotels are the first hotels of the plan, and each one needs its `outcome`. It can hold a student who is
+not in `students`, because a student can go home after the stay.
+
 ### Drafts
 
 `draft = true` after `schema` marks a plan that is not finished. A draft can have missing or wrong data, for example no
@@ -110,7 +120,8 @@ it. This is the easiest way to make a plan file. It asks for:
 
 ### `roomplan solve <plan.toml>`
 
-Put the students into the rooms of each hotel. The same plan and the same seed always give the same rooms.
+Put the students into the rooms of each hotel. The same plan, seed and history always give the same rooms. A hotel that
+already has [rooms in the plan file](#rooms) keeps them.
 
 ```text
 $ roomplan solve testdata/example.toml
@@ -148,21 +159,25 @@ Type a letter and press Enter:
 | `--format json` | Print the outcome as JSON |
 | `--db <path>` | Use this file as the history store |
 | `--no-history` | Do not read or write the history store |
-| `--from <n>` | Keep the saved rooms of the hotels before hotel `n` |
+| `--from <n>` | Keep the rooms of the hotels before hotel `n`, as `stayed = true` does |
 
 Roomplan shows the menu only in a terminal. It prints one outcome and exits if you use `--save`, `--export` or
 `--format json`, or if you send the output to a file or a program. `roomplan solve -` reads the plan from standard input.
 
 #### Change the plan in the middle of a trip
 
-Use `--from` when the students or the rooms change after the first hotel. For example, a student goes home after hotel 1:
+The rooms of a finished stay must not change, because the history must hold the rooms that the students slept in. For
+example, a student goes home after hotel 1:
 
-1. Remove the name of the student from the plan file.
-2. Run `roomplan solve <plan.toml> --from 2`.
-3. Save the outcome.
+1. Open the plan file that you exported. It has the `outcome` of each hotel.
+2. Add `stayed = true` below the name of hotel 1.
+3. Remove the name of the student from `students`.
+4. Run `roomplan solve <plan.toml>`, save the outcome and export the plan file.
 
-Roomplan keeps the saved rooms of hotel 1 and makes new rooms for hotel 2 and the later hotels. Without `--from`, the
-save replaces the rooms of hotel 1, and the history then holds rooms that no student slept in.
+Roomplan keeps the rooms of hotel 1 and makes new rooms for hotel 2 and the later hotels.
+
+`--from 2` does the same for one run, and you do not need step 2. If the plan file has no `outcome` for hotel 1,
+`--from 2` uses the saved rooms of the history store.
 
 ### `roomplan template students|hotels`
 

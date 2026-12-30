@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 
 	"github.com/BurntSushi/toml"
 )
@@ -27,6 +28,7 @@ type Students []string
 
 type Hotel struct {
 	Name    string  `toml:"name" json:"name"`
+	Stayed  bool    `toml:"stayed,omitempty" json:"stayed,omitempty"` // the stay is over, so the outcome is final
 	Outcome Outcome `toml:"outcome,omitempty" json:"outcome,omitempty"`
 	Rooms   []Rooms `toml:"rooms" json:"rooms"`
 }
@@ -44,6 +46,46 @@ func (h Hotel) Beds() int {
 		beds += r.Size * r.Count
 	}
 	return beds
+}
+
+func (h Hotel) RoomSizes() []int { // one size for each room, in room order
+	var sizes []int
+	for _, r := range h.Rooms {
+		for range r.Count {
+			sizes = append(sizes, r.Size)
+		}
+	}
+	return sizes
+}
+
+func (h Hotel) HasOutcome() bool { // one list for each room, and no list is longer than its room
+	sizes := h.RoomSizes()
+	if len(h.Outcome) == 0 || len(h.Outcome) != len(sizes) {
+		return false
+	}
+	for i, names := range h.Outcome {
+		if len(names) > sizes[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func (p *Plan) OutcomeFits(h Hotel) bool { // each student of the plan has one bed, and no other person has one
+	if !h.HasOutcome() {
+		return false
+	}
+	missing := map[string]bool{}
+	for _, name := range p.Students {
+		missing[NameKey(name)] = true
+	}
+	for _, name := range slices.Concat(h.Outcome...) {
+		if !missing[NameKey(name)] {
+			return false
+		}
+		delete(missing, NameKey(name))
+	}
+	return len(missing) == 0
 }
 
 func (s Students) MarshalTOML() ([]byte, error) { return marshalLines(s) }
