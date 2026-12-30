@@ -18,6 +18,8 @@ Developers also use these tasks:
 | `mise run test` | Run the tests |
 | `mise run lint_only` | Check the format of the code and run `go vet` |
 | `mise run check_wasm` | Build the plan and solver packages for `js/wasm` |
+| `mise run web_lint_only` | Check the format, the lint rules and the types of the web app |
+| `mise run test_everything` | Run all checks of the Go code and of the web app |
 | `mise run verify_solver` | Check the solver with OR-Tools CP-SAT. See [Solver verification](solver-verification.md). |
 
 ## Fish completion
@@ -240,3 +242,15 @@ the message on standard error.
 ### `roomplan version`
 
 Print the version of the program.
+
+## Web app
+
+The web app does the same work as `roomplan setup` and `roomplan solve` in a browser, on a phone or on a desktop. It is a
+SvelteKit app in `web/`. The mise tasks install the correct versions of Node.js and pnpm. A build of `roomplan` does not
+need them.
+
+| Task | Effect |
+|---|---|
+| `mise run web_dev` | Start the dev server on port 5173, also for other devices on the network |
+| `mise run web_build` | Build the app to `web/build` |
+| `mise run web_setup` | Install the packages of the app. The other tasks do this for you. |

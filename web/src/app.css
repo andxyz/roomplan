@@ -1,0 +1,15 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/figtree';
+
+@theme {
+	--font-display: 'Bricolage Grotesque Variable', 'Trebuchet MS', sans-serif;
+	--font-sans: 'Figtree Variable', 'Segoe UI', sans-serif;
+	--color-ground: #edf1ee; /* page */
+	--color-ink: #1c2b2a; /* text */
+	--color-muted: #4a5f59; /* secondary text */
+	--color-primary: #0f5c4d; /* buttons, current step, selected name */
+	--color-line: #6f857e; /* input borders */
+	--color-room: #dce7e1; /* rooms and beds */
+	--color-warn: #a63f08; /* problems and repeated pairs, always with words */
+}

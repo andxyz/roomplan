@@ -262,7 +262,7 @@ The CLI: the plan file holds all of a trip
 
 The app: the base
 
-- [ ] T6. A SvelteKit app in `web/`, with the look and the mise tasks
+- [x] T6. A SvelteKit app in `web/`, with the look and the mise tasks
 - [ ] T7. The server calls `roomplan`
 - [ ] T8. The trip in the page, the step bar and the Trip step
 
