@@ -33,6 +33,8 @@ Developers also use these tasks:
 | `mise run formula` | Write the Homebrew formula for the version in `dist` to `dist/roomplan.rb` |
 | `mise run verify_solver` | Check the solver with OR-Tools CP-SAT. See [Solver verification](solver-verification.md). |
 
+[Release Roomplan](releasing.md) says how to make a new version.
+
 ## Fish completion
 
 An install with Homebrew already has the completion. For a build from the code:
