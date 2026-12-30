@@ -1,0 +1,44 @@
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  release:
+    needs: checks
+    runs-on: macos-15
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # go build reads the version from the tag
+          persist-credentials: false
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          cache: false
+      - run: mise run dist
+      - name: Compare the version of the programs with the tag
+        run: |
+          test "$(dist/bin/roomplan version)" = "roomplan $TAG"
+          test "$(dist/bin/roomplan_web --version)" = "roomplan $TAG"
+      - name: Create the GitHub Release, or replace its files in a second run
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" --clobber dist/*.tar.gz dist/checksums.txt
+          else
+            gh release create "$TAG" --verify-tag --generate-notes --title "$TAG" dist/*.tar.gz dist/checksums.txt
+          fi

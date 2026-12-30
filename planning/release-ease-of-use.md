@@ -22,7 +22,7 @@ The release
 
 - [x] DX6. `mise run dist` makes the two archives
 - [x] DX7. GitHub runs the checks on each pull request
-- [ ] DX8. A version tag makes a GitHub Release
+- [x] DX8. A version tag makes a GitHub Release
 
 Homebrew
 
