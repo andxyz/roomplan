@@ -18,6 +18,7 @@ Developers also use these tasks:
 | `mise run test` | Run the tests |
 | `mise run lint_only` | Check the format of the code and run `go vet` |
 | `mise run check_wasm` | Build the plan and solver packages for `js/wasm` |
+| `mise run verify_solver` | Check the solver with OR-Tools CP-SAT. See [Solver verification](solver-verification.md). |
 
 ## Fish completion
 

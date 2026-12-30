@@ -128,14 +128,18 @@ reads no file and no clock, so the same input always gives the same outcome.
 
 ### Method
 
-The solver handles one hotel at a time, in plan order. The method is hill climbing with random restarts.
+The solver handles one hotel at a time, in plan order. It never goes back to an earlier hotel, because the rooms of an
+accepted hotel are final. Only a fresh start of the full trip can change them.
+
+The method for one hotel is iterated local search:
 
 1. Make one slot per bed. If the hotel has more beds than students, the extra slots stay empty.
 2. Shuffle the students over the slots.
 3. For each two slots in different rooms, swap the two students if the swap lowers the cost. Repeat this step until no
    swap lowers the cost.
-4. Do steps 2 and 3 up to 200 times, and keep the outcome with the lowest cost. Stop early at cost 0.
-5. Add the pairs of this hotel to the history. Then solve the next hotel.
+4. Keep these rooms if their cost is not higher than the lowest cost so far.
+5. Make 3 random swaps in the best rooms so far, and go to step 3. Stop after 1,000 tries, or early at cost 0.
+6. Add the pairs of this hotel to the history. Then solve the next hotel.
 
 The cost counts repeated pairs. For each two students in one room who roomed together `h` times before, the cost
 grows by `h²`. A second stay together costs 1, and a third stay costs 4. So the solver repeats many different pairs
@@ -150,7 +154,7 @@ With the same students, seed and history, a change to hotel 3 does not change th
 - The [Go blog post on `math/rand/v2`](https://go.dev/blog/randv2) says that the value stream of the `rand.Rand` API
   is locked in. A new Go version then gives the same outcome.
 - The solver sorts the students by name before the search. The order of the names in the file has no effect.
-- The search stops on a fixed count of restarts and has no time limit. A slow computer gives the same outcome.
+- The search stops on a fixed count of tries and has no time limit. A slow computer gives the same outcome.
 - The search uses no goroutines and does not range over a map.
 - `solver.Version` is a constant. A test holds the outcomes of a small plan. If a change alters an outcome, that test
   fails, and the developer then raises `solver.Version` and updates the test. The history store saves the version with
@@ -159,7 +163,8 @@ With the same students, seed and history, a change to hotel 3 does not change th
 ### Limits
 
 - The solver does not prove that a repeat is necessary. It reports the lowest cost that it found, and it lists each
-  repeated pair. The user can then reroll.
+  repeated pair. The user can then reroll. [Solver verification](solver-verification.md) shows how often the solver
+  misses the minimum.
 - When a hotel has more beds than students, the solver leaves beds empty where the cost is lowest. It has no rule
   for which room gets an empty bed.
 - The solver has no rule to keep groups of students apart, for example by gender, because the brief does not ask for
@@ -167,7 +172,7 @@ With the same students, seed and history, a change to hotel 3 does not change th
 
 ### Prototype results
 
-A throwaway prototype of this method gave these results on Go 1.27.5:
+A throwaway prototype gave these results on Go 1.27.5. It shuffled all students again for each try:
 
 | Case | Result |
 |---|---|
@@ -282,7 +287,7 @@ With `--format json`, the output is one JSON object:
 {
   "schema": 1,
   "seed": "k7m2xq",
-  "solver_version": 1,
+  "solver_version": 2,
   "saved": false,
   "hotels": [
     {
@@ -407,7 +412,7 @@ without other changes around them.
   - A change to hotel 3 keeps the outcomes of hotels 1 and 2.
   - A hotel with more beds than students puts each student in one room.
   - A pair in the history does not room together when a free choice exists.
-  - 7 hotels with 7 rooms of 3 have no repeated pair for 20 seeds. This case needs the restarts.
+  - 7 hotels with 7 rooms of 3 have no repeated pair for 20 seeds. This case needs more than one try.
   - The test file holds the outcomes of a small plan for one seed.
 
 ### 4. `roomplan solve` with preview, reroll and export

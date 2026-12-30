@@ -168,7 +168,7 @@ func TestOutcomeStaysTheSame(t *testing.T) {
 		"[Avery Blake] [Casey Devon]",
 		"[Blake Devon] [Avery Casey]",
 		"[Blake Casey] [Avery Devon]",
-		"[Avery Casey] [Blake Devon]",
+		"[Blake Devon] [Avery Casey]",
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("got %q, want %q. If the change is correct, raise Version", got, want)
