@@ -280,7 +280,7 @@ The rooms
 - [x] T15. The roommates of a student
 - [x] T16. Reshuffle and Save
 - [x] T17. Stays that are over
-- [ ] T18. A new trip, also with the same students
+- [x] T18. A new trip, also with the same students
 
 The end
 

@@ -69,6 +69,13 @@ export class Trip {
 		}
 	}
 
+	startNew(students: string[] = []): boolean {
+		if (!this.mayReplace()) return false;
+		this.plan = { ...newPlan(), students: [...students] };
+		this.#downloaded = null;
+		return true;
+	}
+
 	mayReplace(): boolean {
 		return this.#empty || this.downloaded || confirm('This trip has changes that are not in a plan file. Lose them?');
 	}

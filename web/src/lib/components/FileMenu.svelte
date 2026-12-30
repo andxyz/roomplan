@@ -15,6 +15,11 @@
 		input.value = '';
 	}
 
+	async function startNew(students: string[] = []) {
+		open = false;
+		if (trip.startNew(students)) await goto(resolve('/'));
+	}
+
 	function close(event: KeyboardEvent) {
 		if (event.key !== 'Escape' || !open) return;
 		open = false;
@@ -53,6 +58,14 @@
 						Open plan file
 					</button>
 				</li>
+				<li><button type="button" class="menu-button" onclick={() => startNew()}>New trip</button></li>
+				{#if trip.plan.students.length}
+					<li>
+						<button type="button" class="menu-button" onclick={() => startNew(trip.plan.students)}>
+							New trip with these students
+						</button>
+					</li>
+				{/if}
 			</ul>
 		{/if}
 	</div>

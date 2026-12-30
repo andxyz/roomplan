@@ -268,6 +268,10 @@ A reload of the page keeps the trip. If you close the tab, the changes since the
 It makes the store when there is none. After a stay, check **We've stayed here, keep these rooms**. The app then sets
 [`stayed = true`](#change-the-plan-in-the-middle-of-a-trip) for that hotel and for each hotel before it.
 
+For the next trip of the same class, select **New trip with these students** in the menu at the top. The new rooms avoid
+the pairs of each saved trip. Give the new trip its own name or month. A save under the month and name of an earlier trip
+replaces that trip.
+
 **Import a file** on the Students step and on the Hotels step reads the same files as `setup`. See
 [`roomplan template`](#roomplan-template-studentshotels) for the formats.
 

@@ -180,3 +180,39 @@ test('a stay can open again on the Hotels step', async ({ page }) => {
 	await page.getByRole('button', { name: 'Undo' }).click();
 	await expect(page.getByText('You’ve stayed here')).toBeVisible();
 });
+
+test('the next trip of the class avoids the saved pairs', async ({ page }) => {
+	await page.goto('/');
+	await openPlan(page, '../testdata/example.toml');
+	await page.getByRole('button', { name: 'Save these rooms' }).click();
+	await expect(page.getByText('Rooms saved.')).toBeVisible();
+	const first = pairs(await readRooms(page));
+	await downloadPlan(page);
+
+	await page.getByRole('button', { name: 'More' }).click();
+	await page.getByRole('button', { name: 'New trip with these students' }).click();
+	await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('');
+	await page.getByRole('textbox', { name: 'Name' }).fill('Spring trip');
+	await page.getByRole('link', { name: 'Next: Students' }).click();
+	await expect(page.getByRole('listitem')).toHaveCount(21);
+	await page.getByRole('link', { name: 'Next: Hotels' }).click();
+	await expect(page.getByRole('article')).toHaveCount(0);
+	await enterHotels(page, exampleHotels);
+	await page.getByRole('link', { name: 'Put students in rooms' }).click();
+	const second = pairs(await readRooms(page));
+	expect(second.length).toBe(first.length);
+	expect(second.filter((pair) => first.includes(pair))).toEqual([]);
+	await expect(page.getByText('Everyone gets new roommates at every hotel.')).toBeVisible();
+
+	page.once('dialog', (dialog) => dialog.accept());
+	await page.getByRole('button', { name: 'More' }).click();
+	await page.getByRole('button', { name: 'New trip', exact: true }).click();
+	await expect(page.getByRole('link', { name: 'Students' }).first()).toContainText('0');
+	await page.getByRole('button', { name: 'More' }).click();
+	await expect(page.getByRole('button', { name: 'New trip with these students' })).toBeHidden();
+});
+
+function pairs(hotels: Record<string, string[][]>): string[] {
+	const rooms = Object.values(hotels).flat();
+	return rooms.flatMap((room) => room.flatMap((a) => room.filter((b) => a < b).map((b) => `${a} and ${b}`)));
+}
