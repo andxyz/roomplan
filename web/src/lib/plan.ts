@@ -1,0 +1,57 @@
+export type RoomSize = { size: number; count: number };
+
+export type Hotel = {
+	name: string;
+	stayed?: boolean;
+	outcome?: string[][];
+	rooms: RoomSize[];
+};
+
+export type Plan = {
+	schema: number;
+	draft?: boolean;
+	name: string;
+	month: string;
+	seed: string;
+	students: string[];
+	saved_as?: { month: string; name: string };
+	hotels: Hotel[];
+};
+
+export const cleanName = (name: string) => name.trim().split(/\s+/).join(' ');
+
+// The same as plan.NameKey in Go, which maps each character alone: `İ` is `i`, and `Σ` is always `σ`.
+export const nameKey = (name: string) => [...cleanName(name)].map((c) => [...c.toLowerCase()][0]).join('');
+
+export const fileName = (plan: Plan) => `${plan.month}-roomplan_${plan.seed}.toml`;
+
+// The same text as plan.Save in internal/plan/plan.go.
+export function toTOML(plan: Plan): string {
+	const lines = [
+		'# roomplan plan file. Edit the students and the rooms, then run: roomplan solve <file>',
+		`schema = ${plan.schema}`,
+		...(plan.draft ? ['draft = true'] : []),
+		`name = ${quote(plan.name)}`,
+		`month = ${quote(plan.month)}`,
+		`seed = ${quote(plan.seed)}`,
+		'students = [',
+		...plan.students.map((name) => `  ${quote(name)},`),
+		']'
+	];
+	if (plan.saved_as) {
+		lines.push('', '[saved_as]', `month = ${quote(plan.saved_as.month)}`, `name = ${quote(plan.saved_as.name)}`);
+	}
+	for (const hotel of plan.hotels) {
+		lines.push('', '[[hotels]]', `name = ${quote(hotel.name)}`);
+		if (hotel.stayed) lines.push('stayed = true');
+		if (hotel.outcome?.length) {
+			lines.push('outcome = [', ...hotel.outcome.map((room) => `  [${room.map(quote).join(', ')}],`), ']');
+		}
+		for (const { size, count } of hotel.rooms) {
+			lines.push('', '[[hotels.rooms]]', `size = ${size}`, `count = ${count}`);
+		}
+	}
+	return lines.join('\n') + '\n';
+}
+
+const quote = (text: string) => JSON.stringify(cleanName(text)).replaceAll('\x7f', '\\u007f');
