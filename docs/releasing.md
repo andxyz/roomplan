@@ -15,7 +15,8 @@ A version tag starts a release. GitHub Actions does all other steps.
    ```
 
 4. Follow the run: `gh run watch`
-5. Install the result: `brew update && brew upgrade roomplan`, then `roomplan version`.
+5. Test the result on a Mac: `brew update && brew upgrade roomplan`, then `brew test roomplan`. The workflow runs on Linux,
+   which cannot start the programs for macOS.
 
 The version has the form `v0.1.0`, and other tags start no release. Go accepts a version from `v2` only after a change of
 the module path in `go.mod`.
@@ -25,11 +26,10 @@ the module path in `go.mod`.
 `.github/workflows/release.yml` has these steps:
 
 1. It runs all checks with `checks.yml`.
-2. `mise run dist` builds the two archives, and the workflow compares the version of the programs with the tag.
+2. `mise run dist` builds the two archives, and `mise run formula` fills in `packaging/homebrew/roomplan.rb`. The workflow
+   compares the version with the tag.
 3. It creates the GitHub Release with the archives and `checksums.txt`.
-4. `mise run formula` fills in `packaging/homebrew/roomplan.rb`.
-5. It builds the bottle with this formula, runs `brew test`, and adds the bottle to the release.
-6. It pushes the formula and the `README.md` of `packaging/homebrew` to
+4. It pushes the formula and the `README.md` of `packaging/homebrew` to
    [`andxyz/homebrew-tap`](https://github.com/andxyz/homebrew-tap).
 
 A change in the tap itself is lost with the next release. Change the files in `packaging/homebrew`.
@@ -79,7 +79,7 @@ git push
 ```
 
 A person who already has the bad version then types `brew update && brew reinstall roomplan`. Do not delete the release
-that the formula in the tap names, because Homebrew downloads the bottle from it.
+that the formula in the tap names, because Homebrew downloads the programs from it.
 
 ## Try a change to the formula
 

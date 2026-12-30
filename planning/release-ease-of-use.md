@@ -27,7 +27,7 @@ The release
 Homebrew
 
 - [x] DX9. The tap and the formula
-- [x] DX10. The release makes the bottle and updates the tap
+- [x] DX10. The release updates the tap
 
 The guides and the first release
 
@@ -231,63 +231,49 @@ The formula:
 - Tells the teacher in `caveats` to run `roomplan_web`.
 - Has a `test do` block that solves a plan of two students, starts `roomplan_web --no-open` on a free port, and reads
   `/api/version`.
-- Has a `bottle do` block, which the release workflow adds.
 
 The source of the formula is `packaging/homebrew/roomplan.rb` in this repository. It has placeholders for the version
 and for the two checksums. `mise run formula` fills them in, and the release workflow writes the result to the tap. A
 change to the formula thus gets a review next to the code that it installs, and nobody edits the tap by hand.
 
-#### Why the formula has a bottle
+#### Why the formula has no bottle
 
-A bottle is the binary package of Homebrew: an archive that `brew install` only unpacks. Without a bottle, Homebrew
-treats an install as a build from source. Before such a build, it checks for Xcode or for the Xcode Command Line Tools,
-and it stops if the Mac has neither. It makes this check also for a formula that only copies two finished programs.
+A bottle is the binary package of Homebrew. For a formula without a bottle, Homebrew treats an install as a build from
+source, also when the formula only copies two finished programs. It then stops if the Mac has no Xcode Command Line Tools.
 
-A developer has these tools. A teacher usually does not, and the `.pkg` installer of Homebrew does not install them. So
-the release workflow packs the two programs into a bottle with `brew bottle`. The teacher then needs nothing from
-Apple.
-
-- The workflow builds the bottle on macOS 15. Its tag is `arm64_sequoia`, and Homebrew also uses it on macOS 26 and 27.
-- On macOS 14 or older, no bottle fits. Homebrew then installs from the two archives, and it asks for the Command Line
-  Tools.
-- The bottle is an asset of the same GitHub Release. Homebrew checks its SHA-256 from the formula. For a bottle on
-  GitHub Releases, Homebrew has no attestation to check.
+The install line on the page of Homebrew installs these tools with Homebrew, so the guide uses that line. The `.pkg`
+installer does not install them. With a bottle, a teacher could do without the tools, but only macOS can make a bottle
+with `brew bottle`. Without it, the full release runs on Linux.
 
 #### What the teacher sees
 
 - `brew install andxyz/tap/roomplan` adds the tap by itself. Homebrew then asks one question, "Do you want to proceed
   with the trust change? [y/n]", because the tap is not an official one. The answer `y` trusts this one formula.
-- On a Mac without Git, Homebrew first installs its own Git, from a bottle, to fetch the tap.
 - `brew update` and then `brew upgrade roomplan` install a later release.
 
-We do not create the tap with `brew tap-new`. Its workflows build bottles from pull requests in the tap, and this plan
-builds the bottle in the release workflow of `roomplan`.
+We do not create the tap with `brew tap-new`, because its workflows build bottles.
 
 ### The release workflow
 
 `.github/workflows/release.yml` runs when a developer pushes a tag that starts with `v`:
 
 1. Run the checks: `mise run test_everything`.
-2. Run `mise run dist`, and compare `roomplan version` with the tag.
+2. Run `mise run dist` and `mise run formula`, which writes `dist/roomplan.rb`. Compare its version with the tag.
 3. Create the GitHub Release of the tag with the two archives, `checksums.txt` and generated release notes.
-4. Run `mise run formula`, which writes `dist/roomplan.rb`.
-5. Install that formula from the release with `brew install --build-bottle`, and run `brew test`.
-6. Make the bottle with `brew bottle`, add it to the release, and let `brew bottle --merge --write` add the `bottle do`
-   block to the formula.
-7. Push the formula to `andxyz/homebrew-tap`.
+4. Push the formula and the `README.md` of the tap to `andxyz/homebrew-tap`.
 
 ```mermaid
 flowchart LR
     dev["Developer pushes the tag v0.1.0"] --> wf["release.yml in andxyz/roomplan"]
-    wf --> rel["Release v0.1.0: two archives, one bottle"]
+    wf --> rel["Release v0.1.0: two archives"]
     wf --> tap["andxyz/homebrew-tap: Formula/roomplan.rb"]
     tap -- "formula" --> brew["brew install andxyz/tap/roomplan"]
-    rel -- "bottle" --> brew
+    rel -- "programs" --> brew
     brew --> app["roomplan_web on the Mac of the teacher"]
 ```
 
-- The workflow runs on `macos-15`, a runner with Apple silicon. It tests the same programs that it publishes, and
-  `brew bottle` names a bottle after the macOS that made it. Standard runners are free for a public repository.
+- The workflow runs on Linux. Go builds a program for macOS there with `GOOS` and `GOARCH`, and it also adds the ad hoc
+  signature. Linux cannot start such a program, so the workflow reads its version with `go version -m`.
 - The workflow uses the mise tasks and `gh`. It does not use GoReleaser. GoReleaser deprecated its formula publisher
   in v2.10 and publishes casks in its place. Homebrew puts a cask in quarantine, and an unsigned program then fails the
   Gatekeeper check.
@@ -304,7 +290,7 @@ flowchart LR
 |---|---|---|
 | `@sveltejs/adapter-static` | 4.0.2 | The adapter for SvelteKit 3 that writes static files |
 | Homebrew | 7.0.24 | The version on the Mac of the developer. Its source gave the facts of "Homebrew". |
-| GitHub runner | `macos-15` | The oldest macOS with Apple silicon that GitHub and Homebrew both support |
+| GitHub runner | `ubuntu-24.04` | A Linux runner starts sooner than a macOS runner |
 | `actions/checkout` | v7 | With `fetch-depth: 0`, so that `go build` finds the tag |
 | `jdx/mise-action` | v5 | Installs the tools of `mise.toml`. `cache: false` in the release job, as its README says. |
 
@@ -332,7 +318,7 @@ flowchart LR
 - Some Vitest tests compare the TypeScript code with the CLI: `toTOML`, `nameKey`, `findProblems` and the roster
   readers. They stay. They call `bin/roomplan` through a small helper for tests, because DX5 removes the server module.
 - Playwright runs the same 22 tests on two screen sizes. Only `web/e2e/app.ts` changes: it starts `bin/roomplan_web`.
-- `brew test` in the release workflow runs the `test do` block of the formula on the programs of the bottle.
+- A developer runs `brew test` on a Mac after a release. It runs the `test do` block of the formula.
 
 ## Tasks
 
@@ -487,7 +473,7 @@ Look at: the task `dist` in `mise.toml`.
 After this commit, a pull request shows if `mise run test_everything` passes.
 
 - New `.github/workflows/checks.yml`. It runs for a pull request, for a push to `main`, and when another workflow calls
-  it. One job on `macos-15`: `actions/checkout`, `jdx/mise-action`, then `mise run test_everything`.
+  it. One job on `ubuntu-24.04`: `actions/checkout`, `jdx/mise-action`, then `mise run test_everything`.
 - The job has the permission `contents: read` only.
 
 Proof: the pull request of this commit shows the check, and the check passes. A commit with a failing Go test makes it
@@ -520,9 +506,9 @@ After this commit and its steps by hand, `brew install andxyz/tap/roomplan` inst
 the Command Line Tools.
 
 - New `packaging/homebrew/roomplan.rb`: the formula of "Homebrew", with the placeholders `@VERSION@`,
-  `@SHA256_ROOMPLAN@` and `@SHA256_ROOMPLAN_WEB@`, and without a `bottle do` block.
+  `@SHA256_ROOMPLAN@` and `@SHA256_ROOMPLAN_WEB@`.
 - New `tools/formula.sh <version>`. It reads the checksums from `dist/checksums.txt` and writes `dist/roomplan.rb`.
-- New mise task `formula`. It gives the script the version that `dist/bin/roomplan version` prints.
+- New mise task `formula`. It gives the script the version of `dist/bin/roomplan`.
 
 By hand, by the developer:
 
@@ -540,9 +526,9 @@ Proof, on the Mac of the developer:
 
 Look at: `packaging/homebrew/roomplan.rb`.
 
-### DX10. The release makes the bottle and updates the tap
+### DX10. The release updates the tap
 
-After this commit, a pushed tag changes the tap with no step by hand, and the formula has a bottle.
+After this commit, a pushed tag changes the tap with no step by hand.
 
 By hand, by the developer, one time:
 
@@ -553,22 +539,15 @@ gh secret set HOMEBREW_TAP_DEPLOY_KEY --repo andxyz/roomplan < tap_deploy_key
 rm tap_deploy_key tap_deploy_key.pub
 ```
 
-- `.github/workflows/release.yml`: steps 4 to 7 of "The release workflow".
-- The workflow adds the tap with `brew tap andxyz/tap`, and copies `dist/roomplan.rb` to
-  `$(brew --repository andxyz/tap)/Formula/`. It then runs `brew install --build-bottle`, `brew test`,
-  `brew bottle --json --root-url <address of the release>` and `brew bottle --merge --write --no-commit`.
-- `brew bottle` writes `roomplan--0.0.2.arm64_sequoia.bottle.tar.gz`, with two hyphens. Homebrew downloads
-  `roomplan-0.0.2.arm64_sequoia.bottle.tar.gz`, with one. The workflow renames the file before `gh release upload`.
-- A second `actions/checkout` gets `andxyz/homebrew-tap` with `ssh-key`. The workflow copies the formula with its
-  `bottle do` block there, commits it as `roomplan 0.0.2`, and pushes.
+- `.github/workflows/release.yml`: step 4 of "The release workflow".
+- A second `actions/checkout` gets `andxyz/homebrew-tap` with `ssh-key`. The workflow copies the formula there, commits
+  it as `roomplan 0.1.0`, and pushes.
 
 Proof:
 
-- Push the tag `v0.0.2`. The release has the bottle. The tap has a new commit, and its formula has a `bottle do` block
-  with `root_url` and `arm64_sequoia`.
-- On the Mac of the developer, `brew update` and `brew upgrade roomplan` print
-  `Pouring roomplan--0.0.2.arm64_sequoia.bottle.tar.gz`.
-- A second run of the workflow for `v0.0.2` passes and leaves one release and one formula.
+- Push a tag. The tap has a new commit with the version and the checksums of the release.
+- On the Mac of the developer, `brew update` and `brew upgrade roomplan` install the new version, and `brew test` passes.
+- A second run of the workflow for the same tag passes and leaves one release and one formula.
 
 Look at: the commit in the tap.
 
@@ -631,9 +610,9 @@ Look at: the "Result" section.
 
 ## Done when
 
-- On a Mac with no Homebrew and no developer tools, the steps of `docs/install.md` end with the web app in the browser.
+- On a Mac with no Homebrew, the steps of `docs/install.md` end with the web app in the browser.
   (DX13)
-- A pushed tag gives a release with the two archives and the bottle, and a formula in the tap, with no other step.
+- A pushed tag gives a release with the two archives, and a formula in the tap, with no other step.
   (DX10)
 - `brew update` and `brew upgrade roomplan` move an installed Roomplan to the next release. (DX10)
 - `mise run web` starts no Node.js process, and `mise run test_everything` passes. (DX5)
@@ -658,13 +637,15 @@ These steps are left, and only the developer can do them:
   gets status 403.
 - The `Host` rule also accepts the `.local` name of the computer.
 - The release workflow also writes the `README.md` of the tap.
+- The formula has no bottle, and all workflows run on Linux. The first design had both on macOS, and GitHub had no free
+  macOS runner for the first two runs.
 - One browser test needed a change. It passed only while the server was slow.
 
-### What a test on macOS 27 showed
+### What a test showed
 
-A throwaway tap and a local file server took the place of GitHub. The formula installed both programs, `brew test` and
-`brew style` passed, `brew bottle` made a bottle, an install from this bottle worked, and `brew upgrade roomplan` moved to
-the next version. The Mac had the Command Line Tools, so the install without them is not proved.
+An Ubuntu container ran all checks and built the archives. On macOS 27, a throwaway tap and a local file server took the
+place of GitHub. The formula installed the programs from Linux in `/opt/homebrew/bin`, and `brew test` passed. The programs
+had no quarantine mark. The Mac already had the Command Line Tools.
 
 ## Not in this pass
 
@@ -672,7 +653,7 @@ the next version. The Mac had the Command Line Tools, so the install without the
   browser download does not start.
 - Programs for a Mac with an Intel processor, for Linux and for Windows.
 - A start at login with `brew services`, and an icon to double-click.
-- A bottle on GitHub Packages with an attestation that `brew` verifies.
+- A bottle, which would make the Xcode Command Line Tools unnecessary.
 - A note in the web app when a later release exists.
 - A login for the web app. `--host 0.0.0.0` stays for a network that the teacher trusts.
 - A copy of the history store for safety.
@@ -689,7 +670,7 @@ For each task:
 
 By hand, in DX13:
 
-1. Follow `docs/install.md` on a Mac that has no Homebrew and no Xcode Command Line Tools. The Mac of the teacher is
+1. Follow `docs/install.md` on a Mac that has no Homebrew. The Mac of the teacher is
    such a Mac, and so is a new macOS virtual machine.
 2. On that Mac, enter the trip of `testdata/example.toml`, save the rooms, stop `roomplan_web`, start it again, and
    start a new trip with the same students. The new rooms avoid the saved pairs.
@@ -718,7 +699,6 @@ The source of Homebrew 7.0.24 on the Mac of the developer gave these facts:
 - `formula_installer.rb` raises `UnbottledError` for a formula without a bottle when the Mac has no developer tools.
 - `trust/taps.rb` asks the trust question for a fully qualified formula, and trusts it without a question when no
   terminal is there.
-- `extend/os/mac/utils/bottles.rb` uses a bottle of an older macOS on a newer macOS.
 - `utils/git.rb` installs the `git` formula when the Mac has no Git.
 - Only the cask code sets the quarantine mark.
 - The `.pkg` installer needs Apple silicon and macOS 15. It writes `/etc/paths.d/homebrew`, so a new Terminal window

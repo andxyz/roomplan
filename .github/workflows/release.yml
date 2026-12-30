@@ -15,7 +15,7 @@ jobs:
 
   release:
     needs: checks
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: write
@@ -31,10 +31,9 @@ jobs:
         with:
           cache: false
       - run: mise run dist
+      - run: mise run formula
       - name: Compare the version of the programs with the tag
-        run: |
-          test "$(dist/bin/roomplan version)" = "roomplan $TAG"
-          test "$(dist/bin/roomplan_web --version)" = "roomplan $TAG"
+        run: grep --fixed-strings "/download/$TAG/" dist/roomplan.rb
       - name: Create the GitHub Release, or replace its files in a second run
         run: |
           if gh release view "$TAG" > /dev/null 2>&1; then
@@ -42,25 +41,6 @@ jobs:
           else
             gh release create "$TAG" --verify-tag --generate-notes --title "$TAG" dist/*.tar.gz dist/checksums.txt
           fi
-      - run: mise run formula
-      - name: Make the bottle, and add it to the release and to the formula
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: 1
-        run: |
-          brew tap andxyz/tap
-          formula="$(brew --repository andxyz/tap)/Formula/roomplan.rb"
-          mkdir -p "$(dirname "$formula")" dist/bottle
-          cp dist/roomplan.rb "$formula"
-          brew install --build-bottle andxyz/tap/roomplan
-          brew test andxyz/tap/roomplan
-          cd dist/bottle
-          brew bottle --json --no-rebuild --root-url "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG" andxyz/tap/roomplan
-          brew bottle --merge --write --no-commit --no-rebuild ./*.json
-          for file in *.tar.gz; do
-            mv "$file" "${file/--/-}" # brew writes the name with two hyphens and downloads it with one
-          done
-          gh release upload "$TAG" --clobber ./*.tar.gz
-          cp "$formula" ../roomplan.rb
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: andxyz/homebrew-tap

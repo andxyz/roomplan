@@ -102,7 +102,7 @@ run = [
 
 [tasks.formula]
 description = "Write the Homebrew formula of the version in dist to dist/roomplan.rb"
-run = 'tools/formula.sh "$(dist/bin/roomplan version | cut -d " " -f 2)"'
+run = """tools/formula.sh "$(go version -m dist/bin/roomplan | awk '$1 == "mod" { print $3 }')\"""" # also works on Linux
 
 [tasks.test_everything]
 description = "Run all checks of the Go code and of the web app"
