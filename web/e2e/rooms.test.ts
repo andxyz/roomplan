@@ -1,6 +1,7 @@
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { expect, test } from './app.ts';
-import { enterHotels, openPlan, paste, readRooms } from './steps.ts';
+import { bin, expect, test } from './app.ts';
+import { downloadPlan, enterHotels, exampleHotels, exampleStudents, openPlan, paste, readRooms } from './steps.ts';
 
 // The rooms that `roomplan solve testdata/example.toml` prints.
 export function goldenRooms(): Record<string, string[][]> {
@@ -68,4 +69,54 @@ test('a tap on a name shows the roommates', async ({ page }) => {
 	await expect(page.getByRole('definition').first()).toHaveText('Room to themselves');
 	await page.getByRole('button', { name: 'Close' }).click();
 	await expect(page.getByRole('definition')).toHaveCount(0);
+});
+
+test('a trip from scratch: reshuffle, save, reload, and open the file in a new tab', async ({ page, context }) => {
+	await page.goto('/');
+	await page.getByRole('textbox', { name: 'Name' }).fill('Winter trip');
+	await page.getByRole('link', { name: 'Next: Students' }).click();
+	await paste(page.getByLabel('Add a name, or paste a list'), exampleStudents.join('\n'));
+	await page.getByRole('link', { name: 'Next: Hotels' }).click();
+	await enterHotels(page, exampleHotels);
+	await page.getByRole('link', { name: 'Put students in rooms' }).click();
+	const first = await readRooms(page);
+	await page.getByRole('button', { name: 'Reshuffle' }).click();
+	await expect.poll(() => readRooms(page)).not.toEqual(first);
+	const rooms = await readRooms(page);
+
+	const save = page.getByRole('button', { name: 'Save these rooms' });
+	await save.click();
+	await expect(page.getByText('Rooms saved.')).toContainText('Download the plan file to keep this trip.');
+	await expect(save).toBeHidden();
+	await page.reload();
+	expect(await readRooms(page)).toEqual(rooms);
+	await expect(page.getByText('Rooms saved.')).toBeVisible();
+	await expect(save).toBeHidden();
+
+	const { path } = await downloadPlan(page);
+	await expect(page.getByText('Rooms saved.')).not.toContainText('Download');
+	const tab = await context.newPage();
+	await tab.goto('/');
+	await openPlan(tab, path);
+	expect(await readRooms(tab)).toEqual(rooms);
+	await expect(tab.getByText('Rooms saved.')).toBeVisible();
+	await tab.getByRole('button', { name: 'Reshuffle' }).click();
+	await expect(tab.getByRole('button', { name: 'Save these rooms' })).toBeVisible();
+});
+
+test('a save after a new name keeps one trip in the history store', async ({ page, db }) => {
+	const saved = () => execFileSync(bin, ['history', 'list', '--db', db], { encoding: 'utf8' });
+	await page.goto('/');
+	await openPlan(page, '../testdata/example.toml');
+	await page.getByRole('button', { name: 'Save these rooms' }).click();
+	await expect(page.getByText('Rooms saved.')).toBeVisible();
+	expect(saved()).toContain('Winter trip');
+
+	await page.getByRole('link', { name: 'Trip' }).click();
+	await page.getByRole('textbox', { name: 'Name' }).fill('Ski trip');
+	await page.getByRole('navigation').getByRole('link', { name: 'Rooms' }).click();
+	await page.getByRole('button', { name: 'Save these rooms' }).click();
+	await expect(page.getByText('Rooms saved.')).toBeVisible();
+	expect(saved()).toContain('Ski trip');
+	expect(saved()).not.toContain('Winter trip');
 });

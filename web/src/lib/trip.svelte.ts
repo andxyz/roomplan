@@ -25,8 +25,8 @@ export class Trip {
 	// The rooms of the server for exactly this file, or its message.
 	#solved = $state.raw<{ file: string; outcome: Outcome } | null>(null);
 	outcome = $derived(this.#solved?.file === this.file ? this.#solved.outcome : null);
-	#failure = $state.raw<{ file: string; text: string } | null>(null);
-	failure = $derived(this.#failure?.file === this.file ? this.#failure.text : null);
+	#failure = $state.raw<{ file: string; text: string; action: Action } | null>(null);
+	failure = $derived(this.#failure?.file === this.file ? this.#failure : null);
 	busy = $state(false);
 	#empty = $derived(!this.plan.name && !this.plan.students.length && !this.plan.hotels.length);
 
@@ -74,6 +74,7 @@ export class Trip {
 	}
 
 	async solve(action: Action) {
+		if (this.busy) return; // a second tap
 		const sent = this.file;
 		this.busy = true;
 		this.#failure = null;
@@ -87,7 +88,7 @@ export class Trip {
 			if (outcome.saved) this.plan.saved_as = { month: this.plan.month, name: cleanName(this.plan.name) };
 			this.#solved = { file: this.file, outcome };
 		} catch (error) {
-			this.#failure = { file: sent, text: (error as Error).message };
+			this.#failure = { file: sent, text: (error as Error).message, action };
 		} finally {
 			this.busy = false;
 		}
