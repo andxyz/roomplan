@@ -20,3 +20,11 @@ export function roomCount({ rooms }: SolvedHotel): string {
 export function repeatText({ students, times_before }: Repeat): string {
 	return `${students.join(' and ')} share again${times_before > 1 ? ` (${times_before} times before)` : ''}`;
 }
+
+export const roomOf = (hotel: SolvedHotel, name: string) => hotel.rooms.find((room) => room.students.includes(name));
+
+export function roommates(hotel: SolvedHotel, name: string): string {
+	const room = roomOf(hotel, name);
+	if (!room) return 'Not at this hotel';
+	return room.students.filter((student) => student !== name).join(', ') || 'Room to themselves';
+}

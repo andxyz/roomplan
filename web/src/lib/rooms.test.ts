@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { repeatText, roomCount, verdict, type Repeat, type SolvedHotel } from './rooms.ts';
+import { repeatText, roomCount, roommates, verdict, type Repeat, type SolvedHotel } from './rooms.ts';
 
 const hotel = (repeats: number, ...rooms: [size: number, ...students: string[]][]): SolvedHotel => ({
 	name: 'First hotel',
@@ -26,4 +26,11 @@ test('a repeated pair says how many times', () => {
 	expect(repeatText({ students: ['Avery', 'Blake'], times_before: 2 })).toBe(
 		'Avery and Blake share again (2 times before)'
 	);
+});
+
+test('the roommates of a student', () => {
+	const rooms = hotel(0, [3, 'Avery', 'Blake', 'Casey'], [2, 'Devon']);
+	expect(roommates(rooms, 'Blake')).toBe('Avery, Casey');
+	expect(roommates(rooms, 'Devon')).toBe('Room to themselves');
+	expect(roommates(rooms, 'Emery')).toBe('Not at this hotel');
 });

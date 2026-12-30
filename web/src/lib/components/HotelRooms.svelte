@@ -1,8 +1,9 @@
 <script lang="ts">
-	import { repeatText, roomCount, type SolvedHotel } from '#lib/rooms.ts';
+	import { repeatText, roomCount, roomOf, type SolvedHotel } from '#lib/rooms.ts';
 
-	let { hotel }: { hotel: SolvedHotel } = $props();
+	let { hotel, picked = $bindable() }: { hotel: SolvedHotel; picked: string } = $props();
 
+	const mates = $derived(roomOf(hotel, picked));
 	const again = $derived(new Set(hotel.repeats.flatMap((repeat) => repeat.students)));
 </script>
 
@@ -23,16 +24,20 @@
 			<li class="flex min-w-0 flex-col gap-1 rounded-xl bg-white p-2">
 				<p class="px-1 text-sm text-muted">Room {position}</p>
 				{#each students as name, i (i)}
-					<div
+					<button
+						type="button"
+						aria-pressed={name === picked}
 						data-student
 						class={[
-							'flex h-11 items-center gap-2 rounded-md border-2 bg-room pr-2 pl-1.5 font-semibold',
-							again.has(name) ? 'border-warn' : 'border-transparent'
+							'flex h-11 w-full cursor-pointer items-center gap-2 rounded-md border-2 pr-2 pl-1.5 text-left font-semibold',
+							name === picked ? 'bg-primary text-white' : 'bg-room',
+							mates?.students === students ? 'border-primary' : again.has(name) ? 'border-warn' : 'border-transparent'
 						]}
+						onclick={() => (picked = name === picked ? '' : name)}
 					>
 						<span aria-hidden="true" class="h-7 w-2.5 flex-none rounded-[3px] bg-white"></span>
 						<span class="truncate">{name}</span>
-					</div>
+					</button>
 				{/each}
 				{#each { length: size - students.length }, i (i)}
 					<div class="flex h-11 items-center rounded-md border border-dashed border-line px-2.5 text-muted">

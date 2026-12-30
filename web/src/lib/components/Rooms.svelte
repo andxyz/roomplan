@@ -1,8 +1,11 @@
 <script lang="ts">
-	import { verdict } from '#lib/rooms.ts';
+	import { roomOf, verdict } from '#lib/rooms.ts';
 	import { trip } from '#lib/trip.svelte.ts';
 	import HotelRooms from './HotelRooms.svelte';
 	import PlanText from './PlanText.svelte';
+	import Roommates from './Roommates.svelte';
+
+	let picked = $state('');
 
 	const hotels = $derived(trip.outcome?.hotels ?? []);
 	const repeats = $derived(hotels.some((hotel) => hotel.repeats.length));
@@ -16,6 +19,7 @@
 	<h1 class="title">{trip.plan.name}</h1>
 	{#if trip.outcome}
 		<p class={['font-semibold', repeats && 'text-warn']}>{verdict(hotels)}</p>
+		<p class="text-muted">Tap a name to see everyone they room with.</p>
 	{:else if !trip.failure}
 		<p class="text-muted">Roomplan fills the rooms.</p>
 	{/if}
@@ -29,8 +33,11 @@
 {#if trip.outcome}
 	<div class="grid grid-cols-[repeat(auto-fit,minmax(min(340px,100%),1fr))] items-start gap-x-6 gap-y-8">
 		{#each hotels as hotel (hotel.name)}
-			<HotelRooms {hotel} />
+			<HotelRooms {hotel} bind:picked />
 		{/each}
 	</div>
+	{#if hotels.some((hotel) => roomOf(hotel, picked))}
+		<Roommates {hotels} bind:picked />
+	{/if}
 	<PlanText />
 {/if}

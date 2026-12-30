@@ -51,3 +51,21 @@ test('a missing server gives a message and a second try', async ({ page }) => {
 	await page.getByRole('button', { name: 'Try again' }).click();
 	await expect(page.getByRole('region')).toHaveCount(3);
 });
+
+test('a tap on a name shows the roommates', async ({ page }) => {
+	await page.goto('/');
+	await openPlan(page, '../testdata/example.toml');
+	const kai = page.getByRole('button', { name: 'Kai' });
+	await kai.first().click();
+	await expect(page.locator('[aria-pressed=true]')).toHaveText(['Kai', 'Kai', 'Kai']);
+	const panel = page.getByRole('region', { name: 'Roommates of Kai' });
+	await expect(panel).toBeInViewport();
+	await expect(panel.getByRole('definition')).toHaveText(['Winter', 'Indigo', 'Avery, Taylor']);
+	await kai.first().click();
+	await expect(panel).toBeHidden();
+
+	await page.getByRole('button', { name: 'Quinn' }).first().click();
+	await expect(page.getByRole('definition').first()).toHaveText('Room to themselves');
+	await page.getByRole('button', { name: 'Close' }).click();
+	await expect(page.getByRole('definition')).toHaveCount(0);
+});
