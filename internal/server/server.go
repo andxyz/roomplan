@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"io/fs"
 	"net/http"
 	"slices"
 	"strings"
@@ -14,7 +15,8 @@ import (
 )
 
 type Server struct {
-	DB string // the file of the history store
+	DB    string // the file of the history store
+	Files fs.FS  // the build of the web app, or nil
 
 	command sync.Mutex // held while a command runs, because the history store is one file
 }
@@ -36,10 +38,6 @@ func Version() string {
 
 func (s *Server) version(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"version": Version()})
-}
-
-func (s *Server) file(w http.ResponseWriter, _ *http.Request) {
-	http.Error(w, "This program has no web app in it.", http.StatusNotFound)
 }
 
 func (s *Server) read(w http.ResponseWriter, r *http.Request) {

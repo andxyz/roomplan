@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net"
 	"net/http"
 	"os"
@@ -24,6 +25,7 @@ type Options struct {
 	Port   int
 	DB     string // empty for the default path
 	NoOpen bool
+	Files  fs.FS
 }
 
 var openBrowser = func(url string) error { // a variable, so that a test opens no browser
@@ -60,7 +62,7 @@ func Start(out io.Writer, o Options) error { // returns only for an error, or wh
 		fmt.Fprintln(out, "On your phone:   ", url)
 	}
 	fmt.Fprintln(out, "History store:   ", db)
-	server := http.Server{Handler: (&Server{DB: db}).Handler(), ReadHeaderTimeout: 10 * time.Second}
+	server := http.Server{Handler: (&Server{DB: db, Files: o.Files}).Handler(), ReadHeaderTimeout: 10 * time.Second}
 	return server.Serve(listener)
 }
 
