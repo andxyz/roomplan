@@ -109,6 +109,44 @@ func TestReadReportsAllProblems(t *testing.T) {
 	}
 }
 
+func TestReadAcceptsAnUnfinishedDraft(t *testing.T) {
+	const draft = "schema = 1\ndraft = true\nname = \"Trip\"\nstudents = [\"Avery\", \"avery\"]\n"
+	p, err := Read(strings.NewReader(draft))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !p.Draft || p.Name != "Trip" || len(p.Students) != 2 {
+		t.Errorf("got %+v", p)
+	}
+	for text, want := range map[string]string{
+		draft + "student = []\n":           `unknown key "student"`,
+		draft + "hotels = \"First hotel\"": "hotels",
+		"draft = \"yes\"\n":                "draft",
+	} {
+		if _, err := Read(strings.NewReader(text)); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("got error %v, want %q for:\n%s", err, want, text)
+		}
+	}
+}
+
+func TestSaveWritesDraftOnlyWhenItIsTrue(t *testing.T) {
+	p := validPlan()
+	for _, draft := range []bool{false, true} {
+		p.Draft = draft
+		path := filepath.Join(t.TempDir(), "plan.toml")
+		if err := p.Save(path, false); err != nil {
+			t.Fatal(err)
+		}
+		text, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(string(text), "schema = 1\ndraft = true\nname = "); got != draft {
+			t.Errorf("draft %v gives the file:\n%s", draft, text)
+		}
+	}
+}
+
 func TestReadShowsTheLineOfASyntaxError(t *testing.T) {
 	_, err := Read(strings.NewReader("schema = 1\nname = Winter\n"))
 	if err == nil || !strings.Contains(err.Error(), "line 2") {

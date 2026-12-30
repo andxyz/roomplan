@@ -15,6 +15,7 @@ const Schema = 1
 
 type Plan struct {
 	Schema   int      `toml:"schema"`
+	Draft    bool     `toml:"draft,omitempty"`
 	Name     string   `toml:"name"`
 	Month    string   `toml:"month"`
 	Seed     string   `toml:"seed"`
@@ -52,7 +53,7 @@ func (s Students) MarshalTOML() ([]byte, error) { // the encoder writes an array
 	return b.Bytes(), nil
 }
 
-func Read(r io.Reader) (*Plan, error) {
+func Decode(r io.Reader) (*Plan, error) { // an error for an unknown key still comes with the plan
 	var p Plan
 	meta, err := toml.NewDecoder(r).Decode(&p)
 	if err != nil {
@@ -62,10 +63,18 @@ func Read(r io.Reader) (*Plan, error) {
 	for _, key := range meta.Undecoded() {
 		problems = append(problems, fmt.Errorf("unknown key %q", key))
 	}
-	if err := errors.Join(append(problems, p.Validate())...); err != nil {
+	return &p, errors.Join(problems...)
+}
+
+func Read(r io.Reader) (*Plan, error) { // a draft can have problems, and Validate lists them
+	p, err := Decode(r)
+	if p != nil && !p.Draft {
+		err = errors.Join(err, p.Validate())
+	}
+	if err != nil {
 		return nil, err
 	}
-	return &p, nil
+	return p, nil
 }
 
 func Load(path string) (*Plan, error) {

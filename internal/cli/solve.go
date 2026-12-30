@@ -39,6 +39,9 @@ func newSolveCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if p.Draft {
+				return fmt.Errorf("the plan is a draft, so solve does not make rooms. %s", draftText(p))
+			}
 			if seed != "" {
 				p.Seed = seed
 			}

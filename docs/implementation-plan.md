@@ -93,6 +93,7 @@ count = 3
 | Key | Type | Meaning |
 |---|---|---|
 | `schema` | integer | Version of the file format. It is 1. |
+| `draft` | boolean | Optional. `true` when the plan is not finished. |
 | `name` | string | Name of the trip. With `month`, it identifies the plan in the history store. |
 | `month` | string | Month of the trip as `YYYY-MM`. |
 | `seed` | string | Seed for the solver. |
@@ -120,6 +121,9 @@ Validation reports all problems of a file in one pass. The rules are:
 - `size` and `count` are 1 or more.
 - Each hotel has at least as many beds as the plan has students. More beds than students is valid.
 - The file has no unknown key. A typing error such as `student = [...]` is then an error, and not an empty list.
+
+A plan with `draft = true` must have correct TOML, known keys and correct types. The other rules do not apply until the
+plan is complete. `solve` refuses a draft.
 
 ## Solver
 

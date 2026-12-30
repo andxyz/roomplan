@@ -59,6 +59,12 @@ count = 1
 This hotel has 1 room for 2 students and 1 room for 1 student. The seed sets the random choices. It has 6 characters
 from `a-z` and `0-9`.
 
+### Drafts
+
+`draft = true` after `schema` marks a plan that is not finished. A draft can have missing or wrong data, for example no
+hotels or too few beds. `roomplan validate` accepts a draft and lists what you must still correct. `roomplan solve`
+refuses it. Remove the `draft` line when the plan is complete.
+
 ## History store
 
 Roomplan saves the rooms of each trip in the history store. The next trip then avoids the pairs of the earlier trips.
@@ -174,7 +180,7 @@ In Excel, save the file as **CSV UTF-8**. The other CSV formats of Excel break l
 ### `roomplan validate <plan.toml>`
 
 Check a plan file and show all its problems. Each student must be in the list one time, and each hotel must have a bed
-for each student.
+for each student. For a [draft](#drafts), the problems are not an error.
 
 ### `roomplan version`
 
