@@ -21,7 +21,13 @@ type Plan struct {
 	Month    string   `toml:"month" json:"month"`
 	Seed     string   `toml:"seed" json:"seed"`
 	Students Students `toml:"students" json:"students"`
+	SavedAs  *Trip    `toml:"saved_as,omitempty" json:"saved_as,omitempty"` // nil before the first save
 	Hotels   []Hotel  `toml:"hotels" json:"hotels"`
+}
+
+type Trip struct { // identifies a plan in the history store
+	Month string `toml:"month" json:"month"`
+	Name  string `toml:"name" json:"name"`
 }
 
 type Students []string
@@ -38,6 +44,17 @@ type Outcome [][]string // the names in each room, in room order
 type Rooms struct {
 	Size  int `toml:"size" json:"size"`
 	Count int `toml:"count" json:"count"`
+}
+
+func (p *Plan) Trip() Trip {
+	return Trip{p.Month, p.Name}
+}
+
+func (p *Plan) SavedTrip() Trip { // the name in the history store, which can be older than the name of the plan
+	if p.SavedAs != nil {
+		return *p.SavedAs
+	}
+	return p.Trip()
 }
 
 func (h Hotel) Beds() int {

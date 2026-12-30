@@ -98,6 +98,7 @@ count = 3
 | `month` | string | Month of the trip as `YYYY-MM`. |
 | `seed` | string | Seed for the solver. |
 | `students` | array of strings | One name per student. |
+| `saved_as` | table | Optional. The `month` and `name` under which the history store has this plan. |
 | `hotels` | array of tables | The hotels in trip order. Each has a `name` and a list of `rooms`. |
 | `hotels.stayed` | boolean | Optional. `true` when the stay is over. The rooms of the hotel are then final. |
 | `hotels.outcome` | array of arrays of strings | Optional. The names in each room, in room order. An empty room is `[]`. |
@@ -233,6 +234,8 @@ The store follows these rules:
 
 - `month` and `name` identify a plan. The store holds one saved outcome per plan. A new save of the same plan replaces
   the earlier outcome in one transaction.
+- `saved_as` in the plan file names the saved outcome of the plan. If the plan has a new name or month, the save renames
+  that outcome in the same transaction. If another outcome already has the new name and month, the save stops.
 - When `solve` reads the history for a plan, it leaves out the saved outcome of that same plan. If it did not, a
   second solve of the plan would avoid its own earlier rooms.
 - The store matches a student across plans by name. A student whose name changes between trips counts as a new
@@ -322,6 +325,8 @@ With `--format json`, the output is one JSON object:
   ]
 }
 ```
+
+`saved` is true when the history store has exactly these rooms for this plan.
 
 Exit code 0 means success. Exit code 1 means failure, with the messages on standard error.
 

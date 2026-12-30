@@ -103,6 +103,18 @@ The name of a student must stay the same from trip to trip. Roomplan ignores the
 
 `month` and `name` identify a trip. A new save of the same trip replaces its earlier rooms.
 
+After a save, the exported plan file holds this name and month:
+
+```toml
+[saved_as]
+month = "2027-01"
+name = "Winter trip"
+```
+
+If you change the name or the month of the plan later, the next save renames the trip in the history store. It stops if
+another trip already has the new name and month. To start another trip from an old plan file, delete `saved_as` and each
+`stayed` and `outcome`.
+
 ## Commands
 
 ### `roomplan setup`

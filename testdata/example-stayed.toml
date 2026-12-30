@@ -1,0 +1,95 @@
+# roomplan plan file. Edit the students and the rooms, then run: roomplan solve <file>
+schema = 1
+name = "Winter trip"
+month = "2027-01"
+seed = "k7m2xq"
+students = [
+  "Avery",
+  "Blake",
+  "Casey",
+  "Devon",
+  "Emery",
+  "Finley",
+  "Gray",
+  "Harper",
+  "Indigo",
+  "Jordan",
+  "Kai",
+  "Logan",
+  "Morgan",
+  "Noel",
+  "Oakley",
+  "Parker",
+  "Quinn",
+  "Riley",
+  "Sage",
+  "Taylor",
+  "Winter",
+]
+
+[saved_as]
+month = "2027-01"
+name = "Winter trip"
+
+[[hotels]]
+name = "First hotel"
+stayed = true
+outcome = [
+  ["Indigo", "Morgan"],
+  ["Kai", "Winter"],
+  ["Devon", "Jordan"],
+  ["Harper", "Oakley"],
+  ["Emery", "Riley"],
+  ["Avery", "Gray"],
+  ["Blake", "Taylor"],
+  ["Casey", "Logan"],
+  ["Finley", "Sage"],
+  ["Noel", "Parker"],
+  ["Quinn"],
+]
+
+[[hotels.rooms]]
+size = 2
+count = 10
+
+[[hotels.rooms]]
+size = 1
+count = 1
+
+[[hotels]]
+name = "Second hotel"
+outcome = [
+  ["Jordan", "Morgan"],
+  ["Indigo", "Kai"],
+  ["Harper", "Logan"],
+  ["Avery", "Parker"],
+  ["Oakley", "Quinn"],
+  ["Noel", "Sage"],
+  ["Blake", "Finley", "Riley"],
+  ["Casey", "Devon", "Taylor"],
+  ["Emery", "Gray", "Winter"],
+]
+
+[[hotels.rooms]]
+size = 2
+count = 6
+
+[[hotels.rooms]]
+size = 3
+count = 3
+
+[[hotels]]
+name = "Third hotel"
+outcome = [
+  ["Emery", "Oakley", "Parker"],
+  ["Casey", "Quinn", "Riley"],
+  ["Finley", "Gray", "Jordan"],
+  ["Avery", "Kai", "Taylor"],
+  ["Blake", "Indigo", "Sage"],
+  ["Devon", "Harper", "Morgan"],
+  ["Logan", "Noel", "Winter"],
+]
+
+[[hotels.rooms]]
+size = 3
+count = 7

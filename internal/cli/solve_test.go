@@ -408,3 +408,77 @@ func TestSessionRerollKeepsOnlyTheStayedHotels(t *testing.T) {
 		}
 	}
 }
+
+func TestSaveFollowsANewName(t *testing.T) {
+	path := copyExample(t)
+	dir := filepath.Dir(path)
+	if _, _, err := run(t, "solve", path, "--save", "--export"); err != nil {
+		t.Fatal(err)
+	}
+	exported := filepath.Join(dir, "2027-01-roomplan_k7m2xq.toml")
+	p, err := plan.Load(exported)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.SavedAs == nil || *p.SavedAs != p.Trip() {
+		t.Fatalf("got saved_as %v", p.SavedAs)
+	}
+	first := p.Hotels[0].Outcome
+
+	p.Name, p.Hotels[0].Outcome, p.Hotels[1].Outcome, p.Hotels[2].Outcome = "Ski trip", nil, nil, nil
+	if err := p.Save(exported, true); err != nil {
+		t.Fatal(err)
+	}
+	out, _, err := run(t, "solve", exported, "--format", "json")
+	if err != nil || !strings.Contains(out, `"saved": false`) {
+		t.Errorf("a renamed trip must not count as saved. Got error %v and output:\n%s", err, out)
+	}
+	solveAndSave(t, exported)
+	saved, err := readStore(filepath.Join(dir, "roomplan.db"), (*store.Store).Outcomes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(saved) != 1 || saved[0].ID != 1 || saved[0].Name != "Ski trip" {
+		t.Errorf("got outcomes %+v", saved)
+	}
+	for i, r := range saved[0].Hotels[0].Rooms { // the same seed gives the same rooms, because the trip does not avoid its own pairs
+		if !slices.Equal(r.Students, first[i]) {
+			t.Errorf("got room %v, want %v", r, first[i])
+		}
+	}
+}
+
+func TestSavedField(t *testing.T) {
+	path := copyExample(t)
+	for _, tt := range []struct {
+		flags []string
+		want  bool
+	}{
+		{nil, false},
+		{[]string{"--save"}, true},
+		{nil, true},
+		{[]string{"--reroll"}, false},
+		{[]string{"--no-history"}, false},
+	} {
+		out, _, err := run(t, append([]string{"solve", path, "--format", "json"}, tt.flags...)...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(out, `"saved": true`); got != tt.want {
+			t.Errorf("solve %v: got saved %v, want %v", tt.flags, got, tt.want)
+		}
+	}
+}
+
+func TestExportHoldsTheStayedHotel(t *testing.T) {
+	path := copyExample(t)
+	solveAndSave(t, path)
+	if _, _, err := run(t, "solve", path, "--from", "2", "--export"); err != nil {
+		t.Fatal(err)
+	}
+	text, err := os.ReadFile(filepath.Join(filepath.Dir(path), "2027-01-roomplan_k7m2xq.toml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	golden(t, "../../../testdata/example-stayed.toml", string(text))
+}

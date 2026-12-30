@@ -258,7 +258,7 @@ The CLI: the plan file holds all of a trip
 - [x] T2. `roomplan validate` reads standard input and prints JSON
 - [x] T3. The plan file holds the rooms
 - [x] T4. `solve` keeps the rooms of the file, and `stayed = true` makes them final
-- [ ] T5. A save follows the trip when its name changes
+- [x] T5. A save follows the trip when its name changes
 
 The app: the base
 

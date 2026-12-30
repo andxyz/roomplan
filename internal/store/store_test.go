@@ -1,8 +1,11 @@
 package store
 
 import (
+	"fmt"
 	"path/filepath"
 	"reflect"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/andxyz/roomplan/internal/plan"
@@ -36,7 +39,7 @@ func hotel(name string, rooms ...[]string) solver.Hotel {
 
 func checkPairs(t *testing.T, s *Store, exceptName string, want ...PairCount) {
 	t.Helper()
-	got, err := s.PairCounts("2027-01", exceptName)
+	got, err := s.PairCounts(plan.Trip{Month: "2027-01", Name: exceptName})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,6 +95,39 @@ func TestSecondSaveReplacesTheOutcome(t *testing.T) {
 		t.Errorf("got outcomes %+v", outcomes)
 	}
 	checkPairs(t, s, "", PairCount{[2]string{"Avery", "Casey"}, 1})
+}
+
+func TestSaveRenamesTheOutcome(t *testing.T) {
+	s := open(t)
+	rooms := []solver.Hotel{hotel("First hotel", []string{"Avery", "Blake"})}
+	save(t, s, "Trip", rooms...)
+	save(t, s, "Other trip", rooms...)
+	renamed := plan.Plan{Name: "New name", Month: "2027-02", SavedAs: &plan.Trip{Month: "2027-01", Name: "Trip"}}
+	if err := s.SaveOutcome(&renamed, rooms); err != nil {
+		t.Fatal(err)
+	}
+	names := func() (names []string) {
+		outcomes, err := s.Outcomes()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, o := range outcomes {
+			names = append(names, fmt.Sprintln(o.ID, o.Month, o.Name, o.Hotels))
+		}
+		return names
+	}
+	want := []string{fmt.Sprintln(2, "2027-01", "Other trip", rooms), fmt.Sprintln(1, "2027-02", "New name", rooms)}
+	if got := names(); !slices.Equal(got, want) {
+		t.Errorf("got outcomes %q, want %q", got, want)
+	}
+
+	taken := plan.Plan{Name: "Other trip", Month: "2027-01", SavedAs: &plan.Trip{Month: "2027-02", Name: "New name"}}
+	if err := s.SaveOutcome(&taken, nil); err == nil || !strings.Contains(err.Error(), `another trip with the name "Other trip"`) {
+		t.Errorf("name of another trip: got error %v", err)
+	}
+	if got := names(); !slices.Equal(got, want) {
+		t.Errorf("after the error: got outcomes %q, want %q", got, want)
+	}
 }
 
 func TestFailedSaveKeepsTheOutcome(t *testing.T) {

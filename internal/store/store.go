@@ -20,9 +20,8 @@ type Store struct {
 }
 
 type Outcome struct {
-	ID            int64          `json:"id"`
-	Month         string         `json:"month"`
-	Name          string         `json:"name"`
+	ID int64 `json:"id"`
+	plan.Trip
 	Seed          string         `json:"seed"`
 	SolverVersion int            `json:"solver_version"`
 	SavedAt       string         `json:"saved_at"`
@@ -68,6 +67,17 @@ func (s *Store) SaveOutcome(p *plan.Plan, hotels []solver.Hotel) error {
 		return id
 	}
 
+	if saved := p.SavedTrip(); saved != p.Trip() {
+		var taken bool
+		err = tx.QueryRow("SELECT EXISTS (SELECT 1 FROM outcome WHERE plan_month = ? AND plan_name = ?)", p.Month, p.Name).Scan(&taken)
+		if taken {
+			return fmt.Errorf("the history store already has another trip with the name %q in %s", p.Name, p.Month)
+		}
+		if err == nil {
+			_, err = tx.Exec("UPDATE outcome SET plan_month = ?, plan_name = ? WHERE plan_month = ? AND plan_name = ?",
+				p.Month, p.Name, saved.Month, saved.Name)
+		}
+	}
 	outcomeID := insert(`
 		INSERT INTO outcome (plan_month, plan_name, seed, solver_version, saved_at) VALUES (?, ?, ?, ?, ?)
 		ON CONFLICT (plan_month, plan_name) DO UPDATE
@@ -141,7 +151,7 @@ func (s *Store) Outcomes() ([]Outcome, error) {
 	return outcomes, rows.Err()
 }
 
-func (s *Store) PairCounts(exceptMonth, exceptName string) ([]PairCount, error) {
+func (s *Store) PairCounts(except plan.Trip) ([]PairCount, error) {
 	rows, err := s.db.Query(`
 		SELECT min(a.name, b.name) AS first, max(a.name, b.name) AS second, SUM(pc.times) AS times
 		FROM pair_count pc
@@ -150,7 +160,7 @@ func (s *Store) PairCounts(exceptMonth, exceptName string) ([]PairCount, error) 
 		JOIN student b ON b.id = pc.student_b
 		WHERE (o.plan_month, o.plan_name) <> (?, ?)
 		GROUP BY pc.student_a, pc.student_b
-		ORDER BY times DESC, first, second`, exceptMonth, exceptName)
+		ORDER BY times DESC, first, second`, except.Month, except.Name)
 	if err != nil {
 		return nil, err
 	}

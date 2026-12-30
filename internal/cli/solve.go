@@ -107,21 +107,25 @@ func newSolveCommand() *cobra.Command {
 }
 
 type session struct {
-	cmd     *cobra.Command
-	prompt  *prompt.Prompt // nil when roomplan must not ask a question
-	plan    *plan.Plan
-	dir     string
-	db      string // empty with --no-history
-	history solver.History
-	kept    []solver.Hotel // the first hotels, whose rooms come from the plan file or the history store
-	stayed  int            // how many of the kept hotels keep their rooms with a new seed too
-	hotels  []solver.Hotel
-	saved   bool
+	cmd      *cobra.Command
+	prompt   *prompt.Prompt // nil when roomplan must not ask a question
+	plan     *plan.Plan
+	dir      string
+	db       string          // empty with --no-history
+	outcomes []store.Outcome // nil without a history store
+	history  solver.History
+	kept     []solver.Hotel // the first hotels, whose rooms come from the plan file or the history store
+	stayed   int            // how many of the kept hotels keep their rooms with a new seed too
+	hotels   []solver.Hotel
+	saved    bool // the history store has exactly these rooms for this trip
 }
 
 func (s *session) readHistory() error {
-	pairs, err := readStore(s.db, func(history *store.Store) ([]store.PairCount, error) {
-		return history.PairCounts(s.plan.Month, s.plan.Name)
+	pairs, err := readStore(s.db, func(history *store.Store) (pairs []store.PairCount, err error) {
+		if s.outcomes, err = history.Outcomes(); err != nil {
+			return nil, err
+		}
+		return history.PairCounts(s.plan.SavedTrip())
 	})
 	if errors.Is(err, fs.ErrNotExist) {
 		s.cmd.PrintErrln("There is no history store at", s.db)
@@ -183,15 +187,14 @@ func (s *session) hotelOfFile(h plan.Hotel) solver.Hotel {
 }
 
 func (s *session) savedHotels(from int) ([]solver.Hotel, error) {
-	outcomes, err := readStore(s.db, (*store.Store).Outcomes)
-	if err != nil {
-		return nil, err
+	if s.outcomes == nil {
+		return nil, fmt.Errorf("--from is %d, but the plan file has no rooms for the hotels before it, and there is no history store: %w", from, fs.ErrNotExist)
 	}
-	i := slices.IndexFunc(outcomes, func(o store.Outcome) bool { return o.Month == s.plan.Month && o.Name == s.plan.Name })
-	if i < 0 || len(outcomes[i].Hotels) < from-1 {
+	i := slices.IndexFunc(s.outcomes, func(o store.Outcome) bool { return o.Trip == s.plan.SavedTrip() })
+	if i < 0 || len(s.outcomes[i].Hotels) < from-1 {
 		return nil, fmt.Errorf("--from is %d, but the history store does not have the rooms of the hotels before it", from)
 	}
-	return outcomes[i].Hotels, nil
+	return s.outcomes[i].Hotels, nil
 }
 
 func (s *session) solve() {
@@ -204,6 +207,27 @@ func (s *session) solve() {
 		s.plan.Hotels[i].Outcome = outcome
 		s.plan.Hotels[i].Stayed = i < s.stayed && s.plan.Hotels[i].HasOutcome()
 	}
+	s.saved = s.plan.SavedTrip() == s.plan.Trip() && slices.ContainsFunc(s.outcomes, func(o store.Outcome) bool {
+		return o.Trip == s.plan.Trip() && slices.EqualFunc(o.Hotels, s.hotels, sameRooms)
+	})
+	if s.saved {
+		s.plan.SavedAs = new(s.plan.Trip())
+	}
+}
+
+func sameRooms(a, b solver.Hotel) bool { // the store does not keep the order of the names in a room
+	return a.Name == b.Name && slices.EqualFunc(a.Rooms, b.Rooms, func(a, b solver.Room) bool {
+		return a.Size == b.Size && slices.Equal(nameKeys(a.Students), nameKeys(b.Students))
+	})
+}
+
+func nameKeys(names []string) []string {
+	keys := make([]string, len(names))
+	for i, name := range names {
+		keys[i] = plan.NameKey(name)
+	}
+	slices.Sort(keys)
+	return keys
 }
 
 func (s *session) interact() error {
@@ -263,6 +287,7 @@ func (s *session) save() error {
 		return err
 	}
 	s.saved = true
+	s.plan.SavedAs = new(s.plan.Trip())
 	s.cmd.PrintErrln("Saved the outcome to", s.db)
 	return nil
 }
