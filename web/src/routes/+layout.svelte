@@ -2,7 +2,9 @@
 	import '../app.css';
 	import { afterNavigate } from '$app/navigation';
 	import favicon from '#lib/assets/favicon.svg';
+	import FileMenu from '#lib/components/FileMenu.svelte';
 	import StepBar from '#lib/components/StepBar.svelte';
+	import StepNote from '#lib/components/StepNote.svelte';
 	import { trip } from '#lib/trip.svelte.ts';
 	import type { LayoutProps } from './$types';
 
@@ -18,9 +20,13 @@
 
 <div class="mx-auto flex max-w-[1200px] flex-col gap-6">
 	<header class="flex flex-col gap-3">
-		<p class="font-display text-lg font-bold text-primary">Roomplan</p>
+		<div class="flex items-center justify-between gap-2">
+			<p class="font-display text-lg font-bold text-primary">Roomplan</p>
+			<FileMenu />
+		</div>
 		<StepBar />
 	</header>
+	<StepNote step="file" />
 	<main class="flex flex-col gap-6">
 		{@render children()}
 	</main>

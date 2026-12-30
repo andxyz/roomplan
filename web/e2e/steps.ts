@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type FileChooser, type Locator, type Page } from '@playwright/test';
 
 export const exampleStudents =
 	'Avery Blake Casey Devon Emery Finley Gray Harper Indigo Jordan Kai Logan Morgan Noel Oakley Parker Quinn Riley Sage Taylor Winter'.split(
@@ -39,4 +39,20 @@ export async function enterHotels(page: Page, hotels = exampleHotels) {
 			await group.getByLabel('Number of beds in each room').fill(String(size));
 		}
 	}
+}
+
+export async function downloadPlan(page: Page, button = 'Download plan file') {
+	const waiting = page.waitForEvent('download');
+	await page.getByRole('button', { name: button }).click();
+	const download = await waiting;
+	return { path: await download.path(), name: download.suggestedFilename() };
+}
+
+type Files = Parameters<FileChooser['setFiles']>[0];
+
+export async function openPlan(page: Page, file: Files) {
+	await page.getByRole('button', { name: 'More' }).click();
+	const waiting = page.waitForEvent('filechooser');
+	await page.getByRole('button', { name: 'Open plan file' }).click();
+	await (await waiting).setFiles(file);
 }

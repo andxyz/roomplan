@@ -8,9 +8,9 @@
 
 <div aria-hidden="true" class="flex flex-wrap gap-1.5">
 	{#each hotel.rooms as { size, count }, i (i)}
-		{#each { length: size ? count : 0 }, room (room)}
+		{#each { length: size ? Math.min(count, 99) : 0 }, room (room)}
 			<div class="flex flex-wrap gap-1 rounded-md bg-room p-1.5">
-				{#each { length: size }, bed (bed)}
+				{#each { length: Math.min(size, 99) }, bed (bed)}
 					<div class="h-5.5 w-3.5 rounded-[3px] bg-primary p-0.5">
 						<div class="h-1.25 rounded-[1.5px] bg-white"></div>
 					</div>

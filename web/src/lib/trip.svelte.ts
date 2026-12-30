@@ -1,10 +1,13 @@
 import { readHotels, readStudents, readText } from './roster.ts';
+import { post } from './api.ts';
 import { findProblems, type Step } from './problems.ts';
-import { cleanName, nameKey, newPlan, plural, type Plan } from './plan.ts';
+import { cleanName, fileName, nameKey, newPlan, newSeed, plural, toTOML, type Plan } from './plan.ts';
 
 const storageKey = 'roomplan';
 
-type Note = { step: Step; text: string; bad?: boolean; before?: Plan; after: string };
+type Place = Step | 'file';
+
+type Note = { place: Place; text: string; bad?: boolean; before?: Plan; after: string };
 
 export class Trip {
 	plan = $state<Plan>(newPlan());
@@ -14,13 +17,53 @@ export class Trip {
 
 	problems = $derived(findProblems(this.plan));
 
+	// The text of the plan file, and the text of the file that the teacher has.
+	file = $derived(toTOML({ ...this.plan, draft: this.problems.length > 0 }));
+	#downloaded = $state<string | null>(null);
+	downloaded = $derived(this.file === this.#downloaded);
+	#empty = $derived(!this.plan.name && !this.plan.students.length && !this.plan.hotels.length);
+
 	constructor() {
 		const copy = sessionStorage.getItem(storageKey); // a phone can reload a tab in the background
-		if (copy) this.plan = (JSON.parse(copy) as { plan: Plan }).plan;
+		if (!copy) return;
+		const { plan, downloaded } = JSON.parse(copy) as { plan: Plan; downloaded: string | null };
+		this.plan = plan;
+		this.#downloaded = downloaded;
 	}
 
 	store() {
-		sessionStorage.setItem(storageKey, JSON.stringify({ plan: this.plan }));
+		sessionStorage.setItem(storageKey, JSON.stringify({ plan: this.plan, downloaded: this.#downloaded }));
+	}
+
+	download() {
+		const link = document.createElement('a');
+		link.href = URL.createObjectURL(new Blob([this.file], { type: 'application/toml' }));
+		link.download = fileName(this.plan);
+		link.click();
+		setTimeout(() => URL.revokeObjectURL(link.href), 60_000); // Safari reads the file after the click
+		this.#downloaded = this.file;
+	}
+
+	async open(file: File): Promise<boolean> {
+		try {
+			const { plan, problems } = await post<{ plan: Plan; problems: string[] }>('/api/read', {
+				text: await file.text()
+			});
+			if (plan.schema !== 1) throw new Error(problems[0]);
+			if (!this.mayReplace()) return false;
+			delete plan.draft; // the app decides this from the problems
+			if (!/^[a-z0-9]{6}$/.test(plan.seed)) plan.seed = newSeed(); // no step has a field for the seed
+			this.plan = plan;
+			this.#downloaded = this.file;
+			return true;
+		} catch (error) {
+			this.#fail('file', `Roomplan cannot open ${file.name}.\n${(error as Error).message}`);
+			return false;
+		}
+	}
+
+	mayReplace(): boolean {
+		return this.#empty || this.downloaded || confirm('This trip has changes that are not in a plan file. Lose them?');
 	}
 
 	addStudents(names: string[], from = '') {
@@ -71,18 +114,22 @@ export class Trip {
 		});
 	}
 
-	async #import(step: Step, file: File, use: (text: string) => void) {
+	async #import(place: Place, file: File, use: (text: string) => void) {
 		try {
 			use(readText(await file.arrayBuffer()));
 		} catch (error) {
-			this.#note = { step, text: (error as Error).message, bad: true, after: JSON.stringify(this.plan) };
+			this.#fail(place, (error as Error).message);
 		}
 	}
 
-	#change(step: Step, text: string, edit: () => void) {
+	#fail(place: Place, text: string) {
+		this.#note = { place, text, bad: true, after: JSON.stringify(this.plan) };
+	}
+
+	#change(place: Place, text: string, edit: () => void) {
 		const before = $state.snapshot(this.plan);
 		edit();
-		this.#note = { step, text, before, after: JSON.stringify(this.plan) };
+		this.#note = { place, text, before, after: JSON.stringify(this.plan) };
 	}
 
 	undo() {

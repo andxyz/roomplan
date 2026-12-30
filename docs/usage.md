@@ -258,6 +258,12 @@ need them.
 | `mise run web_setup` | Install the packages of the app. The other tasks do this for you. |
 | `mise run web_setup_browser` | Download the browser for `web_test_browser`, which also does this for you |
 
+The app stores no trip. **Download plan file** writes the trip to a plan file, which is the only save. It works on each
+step, also for a trip that is not finished. The file is then a [draft](#drafts). To continue later, select **Open plan
+file** in the menu at the top. The app and the CLI use the same files.
+
+A reload of the page keeps the trip. If you close the tab, the changes since the last download are lost.
+
 **Import a file** on the Students step and on the Hotels step reads the same files as `setup`. See
 [`roomplan template`](#roomplan-template-studentshotels) for the formats.
 
