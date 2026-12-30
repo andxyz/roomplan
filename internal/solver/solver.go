@@ -10,7 +10,7 @@ import (
 	"github.com/andxyz/roomplan/internal/plan"
 )
 
-const Version = 1 // raise this when a change gives different rooms for the same plan and history
+const Version = 2 // raise this when a change gives different rooms for the same plan and history
 
 type Hotel struct {
 	Name    string   `json:"name"`

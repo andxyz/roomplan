@@ -64,51 +64,37 @@ The report of the task uses three words for a hotel with a repeated pair:
 | `gap` | CP-SAT found cheaper rooms |
 | `open` | CP-SAT found no cheaper rooms, but it reached its limit before it had a proof |
 
-These are the results for solver version 1. "Minimum" and "Not minimum" count the hotels that have a repeated pair.
+These are the results for solver version 2. "Minimum" and "Not minimum" count the hotels that have a repeated pair.
 
 | Family | Rooms | Cases | Hotels | No repeat | Minimum | Not minimum |
 |---|---|---|---|---|---|---|
 | `twos` | Rooms of 2 | 10 | 64 | 64 | 0 | 0 |
 | `threes` | Rooms of 3 | 20 | 154 | 144 | 10 | 0 |
-| `fours` | Rooms of 4 | 30 | 219 | 172 | 37 | 10 |
-| `mixed` | A different mix at each hotel | 25 | 195 | 172 | 17 | 6 |
-| `spare` | More beds than students | 15 | 107 | 101 | 2 | 4 |
-| Total | | 100 | 739 | 653 | 66 | 20 |
+| `fours` | Rooms of 4 | 30 | 219 | 181 | 37 | 1 |
+| `mixed` | A different mix at each hotel | 25 | 195 | 173 | 22 | 0 |
+| `spare` | More beds than students | 15 | 107 | 102 | 5 | 0 |
+| Total | | 100 | 739 | 664 | 74 | 1 |
 
-CP-SAT proved the minimum of all 86 hotels that have a repeated pair. `roomplan` is at the minimum in 719 of the 739
-hotels.
+CP-SAT proved the minimum of all 75 hotels that have a repeated pair. `roomplan` is at the minimum in 738 of the 739
+hotels. The exception is hotel 6 of `fours-12`, with 28 students. It has one repeated pair, and rooms without a repeated
+pair exist.
 
-In the other 20 hotels, cheaper rooms exist. The cost is 1 too high in 19 of them and 2 too high in one. A minimum of 0
-means that rooms without a repeated pair exist. That is true for 7 of the 20 hotels.
+### Version 1 and version 2
 
-| Case | Students | Hotel | Cost | Minimum |
-|---|---|---|---|---|
-| `fours-10` | 26 | 8 | 9 | 8 |
-| `fours-12` | 28 | 6 | 1 | 0 |
-| `fours-13` | 28 | 8 | 11 | 10 |
-| `fours-15` | 30 | 7 | 2 | 1 |
-| `fours-20` | 33 | 8 | 3 | 2 |
-| `fours-26` | 37 | 8 | 1 | 0 |
-| `fours-26` | 37 | 9 | 2 | 1 |
-| `fours-28` | 39 | 9 | 1 | 0 |
-| `fours-29` | 39 | 9 | 1 | 0 |
-| `fours-30` | 40 | 9 | 1 | 0 |
-| `mixed-05` | 23 | 9 | 1 | 0 |
-| `mixed-06` | 24 | 9 | 11 | 10 |
-| `mixed-08` | 26 | 7 | 2 | 1 |
-| `mixed-08` | 26 | 8 | 3 | 2 |
-| `mixed-08` | 26 | 9 | 11 | 10 |
-| `mixed-22` | 38 | 10 | 1 | 0 |
-| `spare-06` | 27 | 8 | 3 | 2 |
-| `spare-06` | 27 | 9 | 3 | 2 |
-| `spare-08` | 30 | 10 | 2 | 1 |
-| `spare-10` | 33 | 10 | 3 | 1 |
+Version 1 shuffled all students again for each of its 200 tries. Version 2 makes 1,000 tries, and each try changes the
+best rooms so far.
 
-The solver stops its search after 200 restarts, and for most of these hotels that is too early. The 20 hotels are in 16
-trips. A test build with 20,000 restarts found the minimum at the first of these hotels in 15 of the 16 trips. The
-exception is `fours-29`.
+| | Version 1 | Version 2 |
+|---|---|---|
+| Hotels that are not at the minimum | 20 | 1 |
+| Trips with a repeated pair | 35 | 31 |
+| Total cost of the 100 trips | 593 | 562 |
+
+17 trips have a lower total cost than before, and 7 have a higher one. A hotel at its minimum can still leave fewer new
+pairs for the next hotels.
 
 ## Limits
 
 The check proves the minimum of one hotel, after the rooms that `roomplan` chose for the hotels before it. It does not
-prove the minimum of the full trip. Other rooms at hotel 1 can sometimes prevent a repeat at hotel 9.
+prove the minimum of the full trip. Other rooms at hotel 1 can sometimes prevent a repeat at hotel 9. `roomplan` does
+not go back to hotel 1 for this, because the rooms of an accepted hotel are final.

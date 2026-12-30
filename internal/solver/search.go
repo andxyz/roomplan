@@ -6,7 +6,10 @@ import (
 	"slices"
 )
 
-const restarts = 200
+const (
+	tries       = 1000
+	swapsPerTry = 3 // random swaps that change the best rooms for the next try
+)
 
 func search(cost [][]int, sizes []int, rng *rand.Rand) [][]int {
 	empty := len(cost) - 1
@@ -38,10 +41,10 @@ func search(cost [][]int, sizes []int, rng *rand.Rand) [][]int {
 		return after - before
 	}
 
-	var best []int
+	rng.Shuffle(len(beds), swap)
+	best := slices.Clone(beds)
 	bestCost := math.MaxInt
-	for range restarts {
-		rng.Shuffle(len(beds), swap)
+	for range tries {
 		for improved := true; improved; {
 			improved = false
 			for i := range beds {
@@ -57,11 +60,16 @@ func search(cost [][]int, sizes []int, rng *rand.Rand) [][]int {
 		for bed, student := range beds {
 			total += costIn(student, roomOf[bed])
 		}
-		if total < bestCost {
-			best, bestCost = slices.Clone(beds), total
+		if total <= bestCost { // rooms with the same cost can lead to better rooms
+			copy(best, beds)
+			bestCost = total
 		}
 		if bestCost == 0 {
 			break
+		}
+		copy(beds, best)
+		for range swapsPerTry {
+			swap(rng.IntN(len(beds)), rng.IntN(len(beds)))
 		}
 	}
 	copy(beds, best)
