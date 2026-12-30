@@ -1,0 +1,36 @@
+<script lang="ts">
+	import { verdict } from '#lib/rooms.ts';
+	import { trip } from '#lib/trip.svelte.ts';
+	import HotelRooms from './HotelRooms.svelte';
+	import PlanText from './PlanText.svelte';
+
+	const hotels = $derived(trip.outcome?.hotels ?? []);
+	const repeats = $derived(hotels.some((hotel) => hotel.repeats.length));
+
+	$effect(() => {
+		if (!trip.outcome && !trip.busy && !trip.failure) void trip.solve('show');
+	});
+</script>
+
+<div class="flex flex-col gap-2">
+	<h1 class="title">{trip.plan.name}</h1>
+	{#if trip.outcome}
+		<p class={['font-semibold', repeats && 'text-warn']}>{verdict(hotels)}</p>
+	{:else if !trip.failure}
+		<p class="text-muted">Roomplan fills the rooms.</p>
+	{/if}
+</div>
+{#if trip.failure}
+	<div role="alert" class="flex flex-col items-start gap-3">
+		<p class="font-semibold wrap-anywhere whitespace-pre-line text-warn">{trip.failure}</p>
+		<button type="button" class="outline-button" onclick={() => trip.solve('show')}>Try again</button>
+	</div>
+{/if}
+{#if trip.outcome}
+	<div class="grid grid-cols-[repeat(auto-fit,minmax(min(340px,100%),1fr))] items-start gap-x-6 gap-y-8">
+		{#each hotels as hotel (hotel.name)}
+			<HotelRooms {hotel} />
+		{/each}
+	</div>
+	<PlanText />
+{/if}

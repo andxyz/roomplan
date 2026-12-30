@@ -1,3 +1,4 @@
+import type { Action, Outcome } from './rooms.ts';
 import { readHotels, readStudents, readText } from './roster.ts';
 import { post } from './api.ts';
 import { findProblems, type Step } from './problems.ts';
@@ -21,6 +22,12 @@ export class Trip {
 	file = $derived(toTOML({ ...this.plan, draft: this.problems.length > 0 }));
 	#downloaded = $state<string | null>(null);
 	downloaded = $derived(this.file === this.#downloaded);
+	// The rooms of the server for exactly this file, or its message.
+	#solved = $state.raw<{ file: string; outcome: Outcome } | null>(null);
+	outcome = $derived(this.#solved?.file === this.file ? this.#solved.outcome : null);
+	#failure = $state.raw<{ file: string; text: string } | null>(null);
+	failure = $derived(this.#failure?.file === this.file ? this.#failure.text : null);
+	busy = $state(false);
 	#empty = $derived(!this.plan.name && !this.plan.students.length && !this.plan.hotels.length);
 
 	constructor() {
@@ -64,6 +71,26 @@ export class Trip {
 
 	mayReplace(): boolean {
 		return this.#empty || this.downloaded || confirm('This trip has changes that are not in a plan file. Lose them?');
+	}
+
+	async solve(action: Action) {
+		const sent = this.file;
+		this.busy = true;
+		this.#failure = null;
+		try {
+			const outcome = await post<Outcome>('/api/rooms', { plan: this.plan, action });
+			if (this.file !== sent) return; // the teacher opened another file in between
+			this.plan.seed = outcome.seed;
+			for (const [i, hotel] of outcome.hotels.entries()) {
+				this.plan.hotels[i].outcome = hotel.rooms.map((room) => room.students);
+			}
+			if (outcome.saved) this.plan.saved_as = { month: this.plan.month, name: cleanName(this.plan.name) };
+			this.#solved = { file: this.file, outcome };
+		} catch (error) {
+			this.#failure = { file: sent, text: (error as Error).message };
+		} finally {
+			this.busy = false;
+		}
 	}
 
 	addStudents(names: string[], from = '') {
@@ -134,11 +161,12 @@ export class Trip {
 
 	undo() {
 		if (this.note?.before) this.plan = this.note.before;
-		this.dismiss();
+		this.#note = null;
 	}
 
 	dismiss() {
 		this.#note = null;
+		this.#solved = null; // another trip can change the history store before the next look at the rooms
 	}
 }
 

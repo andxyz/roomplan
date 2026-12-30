@@ -56,3 +56,16 @@ export async function openPlan(page: Page, file: Files) {
 	await page.getByRole('button', { name: 'Open plan file' }).click();
 	await (await waiting).setFiles(file);
 }
+
+export async function readRooms(page: Page): Promise<Record<string, string[][]>> {
+	await expect(page.getByRole('region').first()).toBeVisible();
+	return page.evaluate(() => {
+		const hotels: Record<string, string[][]> = {};
+		for (const hotel of document.querySelectorAll('[data-hotel]')) {
+			hotels[hotel.getAttribute('aria-label') ?? ''] = [...hotel.querySelectorAll('ol > li')].map((room) =>
+				[...room.querySelectorAll('[data-student]')].map((bed) => bed.textContent.trim())
+			);
+		}
+		return hotels;
+	});
+}

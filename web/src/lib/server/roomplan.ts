@@ -1,11 +1,6 @@
 import { execFile } from 'node:child_process';
 import { toTOML, type Plan } from '../plan.ts';
-
-export type Room = { position: number; size: number; students: string[] };
-export type Repeat = { students: [string, string]; times_before: number };
-export type SolvedHotel = { name: string; rooms: Room[]; repeats: Repeat[] };
-export type Outcome = { seed: string; saved: boolean; hotels: SolvedHotel[] };
-export type Action = 'show' | 'reshuffle' | 'save';
+import type { Action, Outcome } from '../rooms.ts';
 
 export class RoomplanError extends Error {
 	constructor(readonly lines: string[]) {
