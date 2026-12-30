@@ -157,7 +157,7 @@ func TestBadRequests(t *testing.T) {
 	}{
 		{"POST", "/api/read", []int{1}, http.StatusBadRequest},
 		{"POST", "/api/read", map[string]string{"text": strings.Repeat("#", 1<<20)}, http.StatusBadRequest},
-		{"GET", "/api/rooms", nil, http.StatusMethodNotAllowed},
+		{"GET", "/api/rooms", nil, http.StatusNotFound},
 		{"GET", "/api/missing", nil, http.StatusNotFound},
 	} {
 		if status, _ := call(t, s, c.method, c.path, c.body); status != c.want {

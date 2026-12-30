@@ -24,16 +24,22 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/version", s.version)
 	mux.HandleFunc("POST /api/read", s.read)
 	mux.HandleFunc("POST /api/rooms", s.rooms)
+	mux.Handle("GET /api/", http.NotFoundHandler())
+	mux.HandleFunc("GET /", s.file)
 	return mux
 }
 
+func Version() string {
+	out, _ := cli.Run(strings.NewReader(""), "version") // the command has no error
+	return strings.TrimSpace(string(out))
+}
+
 func (s *Server) version(w http.ResponseWriter, _ *http.Request) {
-	out, err := s.run(strings.NewReader(""), "version")
-	if err != nil {
-		writeProblem(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]string{"version": strings.TrimSpace(string(out))})
+	writeJSON(w, http.StatusOK, map[string]string{"version": Version()})
+}
+
+func (s *Server) file(w http.ResponseWriter, _ *http.Request) {
+	http.Error(w, "This program has no web app in it.", http.StatusNotFound)
 }
 
 func (s *Server) read(w http.ResponseWriter, r *http.Request) {
