@@ -264,7 +264,7 @@ The app: the base
 
 - [x] T6. A SvelteKit app in `web/`, with the look and the mise tasks
 - [x] T7. The server calls `roomplan`
-- [ ] T8. The trip in the page, the step bar and the Trip step
+- [x] T8. The trip in the page, the step bar and the Trip step
 
 The steps of the input
 

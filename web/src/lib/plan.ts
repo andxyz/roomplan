@@ -23,6 +23,17 @@ export const cleanName = (name: string) => name.trim().split(/\s+/).join(' ');
 // The same as plan.NameKey in Go, which maps each character alone: `İ` is `i`, and `Σ` is always `σ`.
 export const nameKey = (name: string) => [...cleanName(name)].map((c) => [...c.toLowerCase()][0]).join('');
 
+export function newSeed(): string {
+	const alphabet = '0123456789abcdefghjkmnpqrstvwxyz'; // as plan.NewSeed: no i, l, o or u
+	return Array.from(crypto.getRandomValues(new Uint8Array(6)), (byte) => alphabet[byte % alphabet.length]).join('');
+}
+
+export function newPlan(): Plan {
+	const now = new Date();
+	const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+	return { schema: 1, name: '', month, seed: newSeed(), students: [], hotels: [] };
+}
+
 export const fileName = (plan: Plan) => `${plan.month}-roomplan_${plan.seed}.toml`;
 
 // The same text as plan.Save in internal/plan/plan.go.

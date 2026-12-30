@@ -20,6 +20,7 @@ Developers also use these tasks:
 | `mise run check_wasm` | Build the plan and solver packages for `js/wasm` |
 | `mise run web_lint_only` | Check the format, the lint rules and the types of the web app |
 | `mise run web_test` | Run the unit tests of the web app. Some of them call `bin/roomplan`. |
+| `mise run web_test_browser` | Run the browser tests on the built web app, on a phone size and on a desktop size |
 | `mise run test_everything` | Run all checks of the Go code and of the web app |
 | `mise run verify_solver` | Check the solver with OR-Tools CP-SAT. See [Solver verification](solver-verification.md). |
 
@@ -255,6 +256,7 @@ need them.
 | `mise run web_dev` | Start the dev server on port 5173, also for other devices on the network |
 | `mise run web_build` | Build the app to `web/build` |
 | `mise run web_setup` | Install the packages of the app. The other tasks do this for you. |
+| `mise run web_setup_browser` | Download the browser for `web_test_browser`, which also does this for you |
 
 The server of the app starts the `roomplan` program for each request. It reads two environment variables, and it does not
 start without them. `mise run web_dev` sets both.

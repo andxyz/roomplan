@@ -13,7 +13,8 @@
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
 		"lint": "prettier --check . && eslint .",
 		"format": "prettier --write .",
-		"test": "svelte-kit sync && vitest run"
+		"test": "svelte-kit sync && vitest run",
+		"test:browser": "playwright test"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",

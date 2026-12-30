@@ -61,6 +61,20 @@ dir = "web"
 tools = { node = "26.7.0", pnpm = "12.29.0" }
 run = "pnpm run test"
 
+[tasks.web_setup_browser]
+description = "Download the Chromium of Playwright"
+depends = ["web_setup"]
+dir = "web"
+tools = { node = "26.7.0", pnpm = "12.29.0" }
+run = "pnpm exec playwright install --only-shell chromium"
+
+[tasks.web_test_browser]
+description = "Run the browser tests on the built web app"
+depends = ["build", "web_build", "web_setup_browser"]
+dir = "web"
+tools = { node = "26.7.0", pnpm = "12.29.0" }
+run = "pnpm run test:browser"
+
 [tasks.test_everything]
 description = "Run all checks of the Go code and of the web app"
 run = [
@@ -69,5 +83,5 @@ run = [
   { task = "check_wasm" },
   { task = "web_lint_only" },
   { task = "web_test" },
-  { task = "web_build" },
+  { task = "web_test_browser" },
 ]

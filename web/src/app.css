@@ -13,3 +13,29 @@
 	--color-room: #dce7e1; /* rooms and beds */
 	--color-warn: #a63f08; /* problems and repeated pairs, always with words */
 }
+
+@utility title {
+	@apply font-display text-3xl font-bold tracking-[-0.02em] wrap-anywhere;
+}
+
+@utility primary-button {
+	@apply inline-flex h-12 cursor-pointer items-center justify-center rounded-lg bg-primary px-6 font-semibold whitespace-nowrap text-white;
+}
+
+@utility outline-button {
+	@apply inline-flex h-11 cursor-pointer items-center justify-center rounded-lg border border-primary bg-white px-4 font-semibold whitespace-nowrap text-primary;
+}
+
+@utility field-label {
+	@apply flex min-w-0 flex-col gap-1.5 font-semibold;
+}
+
+@utility field {
+	@apply h-11 w-full min-w-0 rounded-lg border border-line bg-white px-3 font-normal;
+}
+
+@layer base {
+	:focus-visible {
+		@apply outline-2 outline-offset-2 outline-primary;
+	}
+}
