@@ -27,7 +27,7 @@ The release
 Homebrew
 
 - [x] DX9. The tap and the formula
-- [ ] DX10. The release makes the bottle and updates the tap
+- [x] DX10. The release makes the bottle and updates the tap
 
 The guides and the first release
 

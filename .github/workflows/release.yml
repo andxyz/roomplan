@@ -42,3 +42,41 @@ jobs:
           else
             gh release create "$TAG" --verify-tag --generate-notes --title "$TAG" dist/*.tar.gz dist/checksums.txt
           fi
+      - run: mise run formula
+      - name: Make the bottle, and add it to the release and to the formula
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+        run: |
+          brew tap andxyz/tap
+          formula="$(brew --repository andxyz/tap)/Formula/roomplan.rb"
+          mkdir -p "$(dirname "$formula")" dist/bottle
+          cp dist/roomplan.rb "$formula"
+          brew install --build-bottle andxyz/tap/roomplan
+          brew test andxyz/tap/roomplan
+          cd dist/bottle
+          brew bottle --json --no-rebuild --root-url "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG" andxyz/tap/roomplan
+          brew bottle --merge --write --no-commit --no-rebuild ./*.json
+          for file in *.tar.gz; do
+            mv "$file" "${file/--/-}" # brew writes the name with two hyphens and downloads it with one
+          done
+          gh release upload "$TAG" --clobber ./*.tar.gz
+          cp "$formula" ../roomplan.rb
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: andxyz/homebrew-tap
+          ssh-key: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
+          path: dist/homebrew-tap
+      - name: Update the tap
+        working-directory: dist/homebrew-tap
+        run: |
+          mkdir -p Formula
+          cp ../roomplan.rb Formula/roomplan.rb
+          git add Formula/roomplan.rb
+          if git diff --cached --quiet; then
+            echo "The tap already has this formula."
+            exit
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --message "roomplan ${TAG#v}"
+          git push
