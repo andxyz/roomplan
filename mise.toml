@@ -87,6 +87,19 @@ dir = "web"
 tools = { node = "26.7.0", pnpm = "12.29.0" }
 run = "pnpm run test:browser"
 
+[tasks.dist]
+description = "Build the files of a release to dist"
+depends = ["web_build"]
+env = { GOOS = "darwin", GOARCH = "arm64", CGO_ENABLED = "0", COPYFILE_DISABLE = "1" } # tar then adds no macOS metadata
+run = [
+  "rm -rf dist",
+  "go build -trimpath -o dist/bin/roomplan ./cmd/roomplan",
+  "go build -trimpath -tags embed_web -o dist/bin/roomplan_web ./cmd/roomplan_web",
+  "tar -czf dist/roomplan_darwin_arm64.tar.gz LICENSE -C dist/bin roomplan",
+  "tar -czf dist/roomplan_web_darwin_arm64.tar.gz LICENSE -C dist/bin roomplan_web",
+  "cd dist && shasum -a 256 *.tar.gz > checksums.txt",
+]
+
 [tasks.test_everything]
 description = "Run all checks of the Go code and of the web app"
 run = [

@@ -20,7 +20,7 @@ The web app without Node.js at run time
 
 The release
 
-- [ ] DX6. `mise run dist` makes the two archives
+- [x] DX6. `mise run dist` makes the two archives
 - [ ] DX7. GitHub runs the checks on each pull request
 - [ ] DX8. A version tag makes a GitHub Release
 
@@ -476,8 +476,8 @@ Proof:
 - `tar -tzf` shows the program and `LICENSE` in each archive, and `shasum -a 256 -c checksums.txt` passes in
   `dist/`.
 - `file dist/bin/roomplan_web` says `Mach-O 64-bit executable arm64`, and `codesign -dv` shows `adhoc`.
-- On a clean tree, `dist/bin/roomplan version` has no `+dirty`. With a local tag `v9.9.9` on the commit, it prints
-  `roomplan v9.9.9`. Delete the tag after the check.
+- On a clean tree, `dist/bin/roomplan version` has no `+dirty`. With a local tag `v0.9.9` on the commit, it prints
+  `roomplan v0.9.9`. Delete the tag after the check.
 - `dist/bin/roomplan_web` shows the web app, with fonts and rooms.
 
 Look at: the task `dist` in `mise.toml`.
