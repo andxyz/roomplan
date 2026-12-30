@@ -5,6 +5,10 @@ students keep getting new roommates from hotel to hotel.
 
 ![Roomplan puts 21 students into the rooms of three hotels](docs/roomplan-solve.gif)
 
+The [web app](docs/usage.md#web-app) does the same on a phone. `mise run web` starts it.
+
+<img src="docs/roomplan-web.png" width="300" alt="The rooms of the first hotel on a phone, with the roommates of Kai">
+
 ## The problem
 
 A class trip often stays at more than one hotel. At each hotel, the teacher wants the students to share a room with

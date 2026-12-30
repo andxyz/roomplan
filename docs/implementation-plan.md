@@ -522,18 +522,16 @@ of hotel 1 and counts them as history. It solves hotel 2 and the later hotels wi
 - Tests: a save with `--from 2` keeps the rooms of hotel 1. The student who left is in no room of hotel 2 or hotel 3.
   `--from` without a saved outcome is an error.
 
-## Later: the SvelteKit app
+## The web app
 
-The app runs on the computer of the teacher. A SvelteKit server route starts the `roomplan` binary with
-`child_process.execFile`. It sends the plan to `roomplan solve - --format json` on standard input and reads the
-outcome from standard output. The route adds `--save` when the user saves the outcome.
+`web/` holds a SvelteKit app for the same work in a browser. [`planning/web-ui.md`](../planning/web-ui.md) has its design,
+and [`docs/usage.md`](usage.md#web-app) says how to start it.
+
+The app runs on the computer of the teacher. Its server starts the `roomplan` binary with `child_process.execFile`, sends
+the plan on standard input and reads JSON from standard output. It uses `validate -` to read a plan file, and `solve -`
+with `--reroll` or `--save` for the rooms. The binary is the only solver, and the only program that opens the history
+store.
 
 The app starts the binary and does not load a wasm build, because the history store needs the SQLite file on disk.
 `modernc.org/sqlite` does not build for `js/wasm`. A wasm preview without history stays possible, because
 `internal/solver` and `internal/plan` build for `js/wasm`.
-
-The app needs these parts of this plan:
-
-- The JSON output of `solve` and `history`.
-- Standard input for the plan.
-- A `solve` that asks no question when a program calls it.
