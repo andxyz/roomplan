@@ -100,6 +100,10 @@ run = [
   "cd dist && shasum -a 256 *.tar.gz > checksums.txt",
 ]
 
+[tasks.formula]
+description = "Write the Homebrew formula of the version in dist to dist/roomplan.rb"
+run = 'tools/formula.sh "$(dist/bin/roomplan version | cut -d " " -f 2)"'
+
 [tasks.test_everything]
 description = "Run all checks of the Go code and of the web app"
 run = [
