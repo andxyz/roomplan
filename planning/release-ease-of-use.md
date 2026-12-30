@@ -9,7 +9,7 @@ person can review.
 
 The server in Go
 
-- [ ] DX1. The three API routes in Go
+- [x] DX1. The three API routes in Go
 - [ ] DX2. `roomplan_web` starts the server
 - [ ] DX3. Only this computer can call the server
 - [ ] DX4. The server serves the files of the web app
