@@ -35,7 +35,7 @@
 			type="button"
 			class="icon-button"
 			aria-label="Move {name} earlier"
-			disabled={i === 0}
+			disabled={i === 0 || trip.plan.hotels[i - 1].stayed}
 			onclick={(event) => move(event, i - 1)}
 		>
 			<Icon name="up" />

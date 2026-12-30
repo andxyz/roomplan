@@ -1,7 +1,14 @@
 <script lang="ts">
 	import { repeatText, roomCount, roomOf, type SolvedHotel } from '#lib/rooms.ts';
 
-	let { hotel, picked = $bindable() }: { hotel: SolvedHotel; picked: string } = $props();
+	type Props = {
+		hotel: SolvedHotel;
+		picked: string;
+		stayed: boolean;
+		canStay: boolean;
+		onstay: (over: boolean) => void;
+	};
+	let { hotel, picked = $bindable(), stayed, canStay, onstay }: Props = $props();
 
 	const mates = $derived(roomOf(hotel, picked));
 	const again = $derived(new Set(hotel.repeats.flatMap((repeat) => repeat.students)));
@@ -12,6 +19,17 @@
 		<h2 class="font-display text-2xl font-semibold wrap-anywhere">{hotel.name}</h2>
 		<p class="text-muted">{roomCount(hotel)}</p>
 	</div>
+	{#if canStay}
+		<label class="flex min-h-11 cursor-pointer items-center gap-2.5">
+			<input
+				type="checkbox"
+				class="size-5 flex-none accent-primary"
+				checked={stayed}
+				onchange={(event) => onstay(event.currentTarget.checked)}
+			/>
+			We’ve stayed here, keep these rooms
+		</label>
+	{/if}
 	{#if hotel.repeats.length}
 		<ul class="list-disc pl-5 font-semibold text-warn">
 			{#each hotel.repeats as repeat, i (i)}

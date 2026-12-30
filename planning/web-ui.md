@@ -279,7 +279,7 @@ The rooms
 - [x] T14. The Rooms step: names on beds
 - [x] T15. The roommates of a student
 - [x] T16. Reshuffle and Save
-- [ ] T17. Stays that are over
+- [x] T17. Stays that are over
 - [ ] T18. A new trip, also with the same students
 
 The end

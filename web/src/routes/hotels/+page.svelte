@@ -4,6 +4,7 @@
 	import FileHelp from '#lib/components/FileHelp.svelte';
 	import HotelCard from '#lib/components/HotelCard.svelte';
 	import ImportButton from '#lib/components/ImportButton.svelte';
+	import StayedCard from '#lib/components/StayedCard.svelte';
 	import StepNote from '#lib/components/StepNote.svelte';
 	import StepProblems from '#lib/components/StepProblems.svelte';
 	import { trip } from '#lib/trip.svelte.ts';
@@ -36,7 +37,7 @@
 	bind:this={cards}
 >
 	{#each trip.plan.hotels as hotel, i (hotel)}
-		<HotelCard {i} />
+		{#if hotel.stayed}<StayedCard {i} />{:else}<HotelCard {i} />{/if}
 	{/each}
 </div>
 

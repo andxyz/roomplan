@@ -10,6 +10,8 @@
 	const hotels = $derived(trip.outcome?.hotels ?? []);
 	const repeats = $derived(hotels.some((hotel) => hotel.repeats.length));
 
+	const stays = $derived(trip.plan.hotels.filter((hotel) => hotel.stayed).length);
+
 	$effect(() => {
 		if (!trip.outcome && !trip.busy && !trip.failure) void trip.solve('show');
 	});
@@ -32,14 +34,14 @@
 					Save these rooms
 				</button>
 			{/if}
-			<button
-				type="button"
-				class="outline-button h-12"
-				aria-disabled={trip.busy}
-				onclick={() => trip.solve('reshuffle')}
-			>
-				Reshuffle
-			</button>
+			{#if stays < hotels.length}<button
+					type="button"
+					class="outline-button h-12"
+					aria-disabled={trip.busy}
+					onclick={() => trip.solve('reshuffle')}
+				>
+					{stays ? 'Reshuffle later hotels' : 'Reshuffle'}
+				</button>{/if}
 		</div>
 	{/if}
 </div>
@@ -47,6 +49,9 @@
 	{#if trip.outcome?.saved}
 		<p class="max-w-155">
 			Rooms saved. Later trips will avoid these roommates.
+			{#if stays < hotels.length}
+				After each stay, check it off below: its rooms then stay put if you change the plan.
+			{/if}
 			{#if !trip.downloaded}Download the plan file to keep this trip.{/if}
 		</p>
 	{/if}
@@ -61,8 +66,14 @@
 {/if}
 {#if trip.outcome}
 	<div class="grid grid-cols-[repeat(auto-fit,minmax(min(340px,100%),1fr))] items-start gap-x-6 gap-y-8">
-		{#each hotels as hotel (hotel.name)}
-			<HotelRooms {hotel} bind:picked />
+		{#each hotels as hotel, i (hotel.name)}
+			<HotelRooms
+				{hotel}
+				bind:picked
+				stayed={i < stays}
+				canStay={trip.outcome.saved || stays > 0}
+				onstay={(over: boolean) => trip.setStayed(i, over)}
+			/>
 		{/each}
 	</div>
 	{#if hotels.some((hotel) => roomOf(hotel, picked))}

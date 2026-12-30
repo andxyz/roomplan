@@ -264,6 +264,10 @@ file** in the menu at the top. The app and the CLI use the same files.
 
 A reload of the page keeps the trip. If you close the tab, the changes since the last download are lost.
 
+**Save these rooms** on the Rooms step writes the rooms to the history store, so that later trips avoid these roommates.
+It makes the store when there is none. After a stay, check **We've stayed here, keep these rooms**. The app then sets
+[`stayed = true`](#change-the-plan-in-the-middle-of-a-trip) for that hotel and for each hotel before it.
+
 **Import a file** on the Students step and on the Hotels step reads the same files as `setup`. See
 [`roomplan template`](#roomplan-template-studentshotels) for the formats.
 

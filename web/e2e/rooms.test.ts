@@ -120,3 +120,63 @@ test('a save after a new name keeps one trip in the history store', async ({ pag
 	expect(saved()).toContain('Ski trip');
 	expect(saved()).not.toContain('Winter trip');
 });
+
+test('a stay that is over keeps its rooms', async ({ page, context }) => {
+	await page.goto('/');
+	await openPlan(page, '../testdata/example.toml');
+	await expect(page.getByRole('button', { name: 'Save these rooms' })).toBeVisible();
+	await expect(page.getByRole('checkbox')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Save these rooms' }).click();
+	const before = await readRooms(page);
+	const stays = page.getByRole('checkbox', { name: 'We’ve stayed here, keep these rooms' });
+	await stays.nth(1).check();
+	await expect(stays.nth(0)).toBeChecked();
+	await stays.nth(1).uncheck();
+	await expect(stays.nth(0)).toBeChecked();
+	await expect(stays.nth(2)).not.toBeChecked();
+	expect(await readRooms(page)).toEqual(before);
+
+	await page.getByRole('link', { name: 'Students' }).click();
+	await page.getByRole('button', { name: 'Remove Kai' }).click();
+	await page.getByRole('link', { name: 'Next: Hotels' }).click();
+	const card = page.getByRole('article').first();
+	await expect(card).toContainText('You’ve stayed here');
+	await expect(card.getByRole('textbox')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Move Second hotel earlier' })).toBeDisabled();
+	await page.getByRole('link', { name: 'Put students in rooms' }).click();
+
+	const check = async (on: typeof page) => {
+		const rooms = await readRooms(on);
+		expect(rooms['First hotel']).toEqual(before['First hotel']);
+		for (const later of ['Second hotel', 'Third hotel']) {
+			expect(rooms[later].flat()).toHaveLength(20);
+			expect(rooms[later].flat()).not.toContain('Kai');
+		}
+		return rooms;
+	};
+	const changed = await check(page);
+	await page.getByRole('button', { name: 'Kai' }).click();
+	await expect(page.getByRole('definition')).toHaveText(['Winter', 'Not at this hotel', 'Not at this hotel']);
+	await page.getByRole('button', { name: 'Reshuffle later hotels' }).click();
+	await expect.poll(() => readRooms(page)).not.toEqual(changed);
+	const rooms = await check(page);
+
+	const { path } = await downloadPlan(page);
+	const tab = await context.newPage();
+	await tab.goto('/');
+	await openPlan(tab, path);
+	expect(await check(tab)).toEqual(rooms);
+	await expect(tab.getByRole('checkbox').first()).toBeChecked();
+	await tab.getByRole('checkbox').last().check();
+	await expect(tab.getByRole('button', { name: 'Reshuffle later hotels' })).toBeHidden();
+});
+
+test('a stay can open again on the Hotels step', async ({ page }) => {
+	await page.goto('/');
+	await openPlan(page, '../testdata/example-stayed.toml');
+	await page.getByRole('link', { name: 'Hotels' }).click();
+	await page.getByRole('button', { name: 'Change this hotel' }).click();
+	await expect(page.getByLabel('Name of hotel 1')).toHaveValue('First hotel');
+	await page.getByRole('button', { name: 'Undo' }).click();
+	await expect(page.getByText('You’ve stayed here')).toBeVisible();
+});

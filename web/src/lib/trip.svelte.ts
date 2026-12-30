@@ -80,7 +80,10 @@ export class Trip {
 		this.#failure = null;
 		try {
 			const outcome = await post<Outcome>('/api/rooms', { plan: this.plan, action });
-			if (this.file !== sent) return; // the teacher opened another file in between
+			if (this.file !== sent) {
+				this.#solved = null; // the trip changed in between, so the Rooms step asks again
+				return;
+			}
 			this.plan.seed = outcome.seed;
 			for (const [i, hotel] of outcome.hotels.entries()) {
 				this.plan.hotels[i].outcome = hotel.rooms.map((room) => room.students);
@@ -132,6 +135,25 @@ export class Trip {
 
 	hotelName(i: number): string {
 		return cleanName(this.plan.hotels[i].name) || `hotel ${i + 1}`;
+	}
+
+	// The stays that are over are always the first hotels.
+	#markStays(i: number, over: boolean) {
+		for (const [j, hotel] of this.plan.hotels.entries()) {
+			if (over ? j <= i : j >= i) hotel.stayed = over || undefined;
+		}
+	}
+
+	setStayed(i: number, over: boolean) {
+		const outcome = this.outcome;
+		this.#markStays(i, over);
+		if (this.problems.length) return;
+		if (outcome) this.#solved = { file: this.file, outcome }; // the rooms stay on the screen until the answer
+		void this.solve('show');
+	}
+
+	reopenHotel(i: number) {
+		this.#change('hotels', `You can change ${this.hotelName(i)} again.`, () => this.#markStays(i, false));
 	}
 
 	importHotels(file: File) {
