@@ -71,9 +71,10 @@ jobs:
         run: |
           mkdir -p Formula
           cp ../roomplan.rb Formula/roomplan.rb
-          git add Formula/roomplan.rb
+          cp ../../packaging/homebrew/README.md README.md
+          git add Formula/roomplan.rb README.md
           if git diff --cached --quiet; then
-            echo "The tap already has this formula."
+            echo "The tap already has these files."
             exit
           fi
           git config user.name "github-actions[bot]"

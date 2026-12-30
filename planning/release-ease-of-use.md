@@ -31,7 +31,7 @@ Homebrew
 
 The guides and the first release
 
-- [ ] DX11. The install guide for a teacher
+- [x] DX11. The install guide for a teacher
 - [ ] DX12. The release guide for a developer
 - [ ] DX13. Release `v0.1.0`, the check on a clean Mac, and the result
 

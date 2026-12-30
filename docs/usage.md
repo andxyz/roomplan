@@ -1,8 +1,14 @@
 # Roomplan usage
 
+## Install
+
+`brew install andxyz/tap/roomplan` installs `roomplan` and `roomplan_web` on a Mac with Apple silicon. The
+[install guide](install.md) has each step. Homebrew also installs the completions for fish, zsh and bash.
+
 ## Build
 
-The build needs [mise](https://mise.jdx.dev), which installs the correct version of Go.
+A developer builds Roomplan from the code. The build needs [mise](https://mise.jdx.dev), which installs the correct
+version of Go.
 
 ```shell
 mise install
@@ -10,6 +16,7 @@ mise run build
 ```
 
 The build writes the program to `bin/roomplan`. Copy it to a folder on your `PATH`, for example `~/.local/bin`.
+`mise run web` builds and starts the [web app](#work-on-the-code-of-the-app).
 
 Developers also use these tasks:
 
@@ -27,6 +34,8 @@ Developers also use these tasks:
 | `mise run verify_solver` | Check the solver with OR-Tools CP-SAT. See [Solver verification](solver-verification.md). |
 
 ## Fish completion
+
+An install with Homebrew already has the completion. For a build from the code:
 
 ```shell
 roomplan completion fish > ~/.config/fish/completions/roomplan.fish

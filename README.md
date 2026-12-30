@@ -5,7 +5,39 @@ students keep getting new roommates from hotel to hotel.
 
 ![Roomplan puts 21 students into the rooms of three hotels](docs/roomplan-solve.gif)
 
-The [web app](docs/usage.md#web-app) does the same on a phone. `mise run web` starts it.
+## Install
+
+You need a Mac with an Apple chip (M1 or later) and macOS 15 or later.
+
+1. Install Homebrew, if you do not have it: download and open
+   [Homebrew.pkg](https://github.com/Homebrew/brew/releases/latest/download/Homebrew.pkg).
+2. Open the Terminal app, paste this line and press Enter. Press `y` when Homebrew asks if it can trust Roomplan.
+
+   ```sh
+   brew install andxyz/tap/roomplan
+   ```
+
+3. Start Roomplan. It opens in your browser.
+
+   ```sh
+   roomplan_web
+   ```
+
+To get a new version later, run `brew update && brew upgrade roomplan`.
+
+The [install guide](docs/install.md) explains each step for a person who is not a programmer. It also says how to remove
+Roomplan and what to do if something goes wrong.
+
+## Use
+
+Roomplan has two programs, and both use the same plan files:
+
+| Program | Use |
+|---|---|
+| `roomplan_web` | The web app, on a computer or on a [phone](docs/usage.md#use-the-app-on-a-phone) |
+| `roomplan` | The program for the command line. `roomplan setup` asks for the trip, and `roomplan solve` gives the rooms. |
+
+[Roomplan usage](docs/usage.md) describes both. To build Roomplan from the code, see [Build](docs/usage.md#build).
 
 <img src="docs/roomplan-web.png" width="300" alt="The rooms of the first hotel on a phone, with the roommates of Kai">
 
