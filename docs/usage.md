@@ -59,6 +59,20 @@ count = 1
 This hotel has 1 room for 2 students and 1 room for 1 student. The seed sets the random choices. It has 6 characters
 from `a-z` and `0-9`.
 
+### Rooms
+
+Roomplan writes the rooms into the plan file that it exports. `outcome` has one list of names for each room, in room
+order. An empty room is `[]`. `testdata/example-rooms.toml` is a complete example.
+
+```toml
+[[hotels]]
+name = "First hotel"
+outcome = [
+  ["Avery", "Blake"],
+  ["Casey"],
+]
+```
+
 ### Drafts
 
 `draft = true` after `schema` marks a plan that is not finished. A draft can have missing or wrong data, for example no
@@ -122,7 +136,7 @@ Type a letter and press Enter:
 |---|---|
 | `s` | Save the rooms to the history store, then offer to export the plan file |
 | `r` | Use a new seed and show the new rooms. Save nothing. |
-| `e` | Write the plan file with the current seed, for example `2027-01-roomplan_k7m2xq.toml`, next to the plan file |
+| `e` | Write the plan file with the current seed and rooms, for example `2027-01-roomplan_k7m2xq.toml`, next to the plan file |
 | `q` | Quit |
 
 | Flag | Effect |
@@ -130,7 +144,7 @@ Type a letter and press Enter:
 | `--seed <seed>` | Use this seed in place of the seed in the plan file |
 | `--reroll` | Use a new random seed |
 | `--save` | Save the outcome to the history store |
-| `--export` | Write the plan file with the seed of this outcome |
+| `--export` | Write the plan file with the seed and the rooms of this outcome |
 | `--format json` | Print the outcome as JSON |
 | `--db <path>` | Use this file as the history store |
 | `--no-history` | Do not read or write the history store |

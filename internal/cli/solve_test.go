@@ -97,12 +97,24 @@ func TestSolveExport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if exported.Seed != "000000" || len(exported.Students) != 21 {
+	if exported.Seed != "000000" || len(exported.Students) != 21 || len(exported.Hotels[2].Outcome) != 7 {
 		t.Errorf("got plan %+v", exported)
 	}
 	if _, _, err := run(t, "solve", path, "--seed", "000000", "--export"); !errors.Is(err, fs.ErrExist) {
 		t.Errorf("second export: got error %v, want fs.ErrExist", err)
 	}
+}
+
+func TestExportHoldsTheRooms(t *testing.T) {
+	path := copyExample(t)
+	if _, _, err := run(t, "solve", path, "--no-history", "--export"); err != nil {
+		t.Fatal(err)
+	}
+	text, err := os.ReadFile(filepath.Join(filepath.Dir(path), "2027-01-roomplan_k7m2xq.toml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	golden(t, "../../../testdata/example-rooms.toml", string(text))
 }
 
 func TestSolveSessionRerolls(t *testing.T) {

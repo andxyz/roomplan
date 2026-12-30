@@ -63,7 +63,7 @@ func newSolveCommand() *cobra.Command {
 					return err
 				}
 			}
-			s.hotels = solver.Solve(p, s.history, s.kept...)
+			s.solve()
 			if !asJSON && !save && !export && isInteractive(cmd) {
 				s.prompt = prompt.New(cmd.InOrStdin(), cmd.OutOrStdout())
 				if err := s.interact(); !errors.Is(err, io.EOF) {
@@ -97,7 +97,7 @@ func newSolveCommand() *cobra.Command {
 	cmd.Flags().StringVar(&seed, "seed", "", "use this seed in place of the seed in the plan file")
 	cmd.Flags().BoolVar(&reroll, "reroll", false, "use a new random seed")
 	cmd.Flags().BoolVar(&save, "save", false, "save the outcome to the history store")
-	cmd.Flags().BoolVar(&export, "export", false, "write the plan file with the seed of this outcome")
+	cmd.Flags().BoolVar(&export, "export", false, "write the plan file with the seed and the rooms of this outcome")
 	cmd.Flags().IntVar(&from, "from", 1, "keep the saved rooms of the hotels before this hotel number")
 	cmd.Flags().BoolVar(&noHistory, "no-history", false, "do not read or write the history store")
 	cmd.MarkFlagsMutuallyExclusive("seed", "reroll")
@@ -151,6 +151,17 @@ func (s *session) keepHotelsBefore(from int) error {
 	return nil
 }
 
+func (s *session) solve() {
+	s.hotels = solver.Solve(s.plan, s.history, s.kept...)
+	for i, h := range s.hotels {
+		outcome := make(plan.Outcome, len(h.Rooms))
+		for j, r := range h.Rooms {
+			outcome[j] = r.Students
+		}
+		s.plan.Hotels[i].Outcome = outcome
+	}
+}
+
 func (s *session) interact() error {
 	menu := "\n[s] Save outcome   [r] Reroll   [e] Export plan file   [q] Quit:"
 	if s.db == "" {
@@ -180,7 +191,7 @@ func (s *session) interact() error {
 			return err
 		case "r":
 			s.plan.Seed = plan.NewSeed()
-			s.hotels = solver.Solve(s.plan, s.history, s.kept...)
+			s.solve()
 			s.writeText()
 		case "e":
 			if err := s.export(); err != nil {

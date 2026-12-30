@@ -99,6 +99,7 @@ count = 3
 | `seed` | string | Seed for the solver. |
 | `students` | array of strings | One name per student. |
 | `hotels` | array of tables | The hotels in trip order. Each has a `name` and a list of `rooms`. |
+| `hotels.outcome` | array of arrays of strings | Optional. The names in each room, in room order. An empty room is `[]`. |
 | `hotels.rooms` | array of tables | `count` rooms with `size` beds each. |
 
 The file name is `<month>-roomplan_<seed>.toml`, for example `2027-01-roomplan_k7m2xq.toml`.
@@ -106,8 +107,8 @@ The file name is `<month>-roomplan_<seed>.toml`, for example `2027-01-roomplan_k
 A seed has 6 characters from `a-z` and `0-9`. Roomplan makes a new seed with `crypto/rand`. A new seed does not use
 `i`, `l`, `o` or `u`, so a person can read it aloud. A user can also type a seed.
 
-Roomplan writes one student per line, so a person can edit the list. A `toml.Marshaler` on the list type does this.
-The `BurntSushi/toml` encoder by default writes an array on one line.
+Roomplan writes one student per line and one room per line, so a person can edit the lists. A `toml.Marshaler` on each
+list type does this. The `BurntSushi/toml` encoder by default writes an array on one line.
 
 Validation reports all problems of a file in one pass. The rules are:
 

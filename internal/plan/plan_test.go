@@ -46,6 +46,37 @@ func TestSaveAndLoadGiveTheSamePlan(t *testing.T) {
 	}
 }
 
+func TestSaveWritesOneRoomPerLine(t *testing.T) {
+	want := validPlan()
+	want.Students[2] = "Bla\vke \\ 🏨" // a control character needs an escape that TOML knows
+	want.Hotels[0].Outcome = Outcome{{want.Students[1], want.Students[2]}, {}}
+	path := filepath.Join(t.TempDir(), "plan.toml")
+	if err := want.Save(path, false); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+	text, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const rooms = `outcome = [
+  ["Zoë \"Zed\" O'Neil", "Bla\u000bke \\ 🏨"],
+  [],
+]
+
+[[hotels.rooms]]
+`
+	if !strings.Contains(string(text), rooms) || strings.Count(string(text), "outcome") != 1 {
+		t.Errorf("the file does not have one room per line, for hotel 1 only:\n%s", text)
+	}
+}
+
 func TestSaveReplacesAFileOnlyOnRequest(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "plan.toml")
 	if err := os.WriteFile(path, []byte(strings.Repeat("old text\n", 100)), 0o644); err != nil {

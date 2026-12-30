@@ -26,9 +26,12 @@ type Plan struct {
 type Students []string
 
 type Hotel struct {
-	Name  string  `toml:"name" json:"name"`
-	Rooms []Rooms `toml:"rooms" json:"rooms"`
+	Name    string  `toml:"name" json:"name"`
+	Outcome Outcome `toml:"outcome,omitempty" json:"outcome,omitempty"`
+	Rooms   []Rooms `toml:"rooms" json:"rooms"`
 }
+
+type Outcome [][]string // the names in each room, in room order
 
 type Rooms struct {
 	Size  int `toml:"size" json:"size"`
@@ -43,11 +46,18 @@ func (h Hotel) Beds() int {
 	return beds
 }
 
-func (s Students) MarshalTOML() ([]byte, error) { // the encoder writes an array on one line, which is hard to edit
+func (s Students) MarshalTOML() ([]byte, error) { return marshalLines(s) }
+func (o Outcome) MarshalTOML() ([]byte, error)  { return marshalLines(o) }
+
+func marshalLines[E any](list []E) ([]byte, error) { // the encoder writes an array on one line, which is hard to edit
 	var b bytes.Buffer
 	b.WriteString("[\n")
-	for _, name := range s {
-		fmt.Fprintf(&b, "  %q,\n", name)
+	for _, item := range list {
+		line, err := toml.Marshal(map[string]E{"x": item})
+		if err != nil {
+			return nil, err
+		}
+		fmt.Fprintf(&b, "  %s,\n", bytes.TrimSpace(bytes.TrimPrefix(line, []byte("x = "))))
 	}
 	b.WriteString("]")
 	return b.Bytes(), nil

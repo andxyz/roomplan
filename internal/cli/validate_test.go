@@ -21,7 +21,7 @@ func TestValidate(t *testing.T) {
 
 const (
 	emptyDraft    = "schema = 1\ndraft = true\nname = \"Trip\"\nmonth = \"2027-01\"\nseed = \"k7m2xq\"\nstudents = [\"Avery\"]\n"
-	finishedDraft = emptyDraft + "hotels = [{ name = \"First hotel\", rooms = [{ size = 1, count = 1 }] }]\n"
+	finishedDraft = emptyDraft + "[[hotels]]\nname = \"First hotel\"\nrooms = [{ size = 1, count = 1 }]\n"
 )
 
 func TestDraft(t *testing.T) {
@@ -53,6 +53,7 @@ func TestValidateJSON(t *testing.T) {
 	}{
 		{"validate-example.json", string(example), ""},
 		{"validate-draft.json", emptyDraft, ""},
+		{"validate-rooms.json", finishedDraft + "outcome = [[\"Avery\"]]\n", ""},
 		{"validate-problems.json", twoProblems, `hotel "Third hotel" has 18 beds for 21 students`},
 	}
 	for _, tt := range tests {
@@ -85,7 +86,7 @@ func TestPlanFileCompletion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(out, examplePlan+"\n") {
+	if !strings.Contains(out, examplePlan+"\n") {
 		t.Errorf("completion does not offer the example plan:\n%s", out)
 	}
 }
