@@ -9,47 +9,37 @@ students keep getting new roommates from hotel to hotel.
 
 You need a Mac with an Apple chip (M1 or later) and macOS 15 or later.
 
-Open the Terminal app. Paste each command and press Enter.
+Open the Terminal app, paste this block and press Enter.
 
-1. Install [Homebrew](https://brew.sh), if you do not have it. It asks for the password of your Mac, and it can take some
-   minutes.
+```sh
+echo '### Do this Once - START ###'
+echo '#1 Install Homebrew. It asks for the password of your Mac, it takes time'
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+echo '#2 Add Homebrew to your PATH, so that Terminal finds the programs'
+echo 'eval "$(/opt/homebrew/bin/brew shellenv zsh)"' >> ~/.zprofile
+eval "$(/opt/homebrew/bin/brew shellenv zsh)"
+echo '### Do this Once - END ###'
 
-   ```sh
-   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-   ```
+echo '#3 Install Roomplan. Press y when Homebrew asks if it can trust Roomplan'
+brew install andxyz/tap/roomplan
 
-2. One time only: add Homebrew to your `PATH`, so that Terminal finds the programs. These lines are for `zsh`, the standard
-   shell of the Terminal app.
+echo '#4 Remove the download mark, so that macOS does not block the two programs'
+sudo xattr -dr com.apple.quarantine /opt/homebrew/bin/roomplan /opt/homebrew/bin/roomplan_web
 
-   ```sh
-   echo 'eval "$(/opt/homebrew/bin/brew shellenv zsh)"' >> ~/.zprofile
-   eval "$(/opt/homebrew/bin/brew shellenv zsh)"
-   ```
+echo '#5 Start Roomplan Web. It opens in your browser'
+roomplan_web
+```
 
-3. Install Roomplan. Press `y` when Homebrew asks if it can trust Roomplan.
+If you already have [Homebrew](https://brew.sh), start at the line `#3 Install Roomplan`. 
+Next time, only `roomplan_web` is necessary.
 
-   ```sh
-   brew install andxyz/tap/roomplan
-   ```
+To get a new version later on:
 
-4. Remove the download mark of macOS, so that macOS does not block the two programs. The command shows nothing if all is
-   well.
-
-   ```sh
-   sudo xattr -dr com.apple.quarantine /opt/homebrew/bin/roomplan /opt/homebrew/bin/roomplan_web
-   ```
-
-5. Start Roomplan. It opens in your browser.
-
-   ```sh
-   roomplan_web
-   ```
-
-Next time, only step 5 is necessary. To get a new version later, run `brew update && brew upgrade roomplan`, and then step 4
-again.
-
-The [install guide](docs/install.md) explains each step for a person who is not a programmer. It also says how to remove
-Roomplan and what to do if something goes wrong.
+```sh
+brew update && brew upgrade roomplan
+echo '# Remove the download mark again, because the new version has new files'
+sudo xattr -dr com.apple.quarantine /opt/homebrew/bin/roomplan /opt/homebrew/bin/roomplan_web
+```
 
 ## Use
 
@@ -57,11 +47,12 @@ Roomplan has two programs, and both use the same plan files:
 
 | Program | Use |
 |---|---|
-| `roomplan_web` | The web app, on a computer or on a [phone](docs/usage.md#use-the-app-on-a-phone) |
+| `roomplan_web` | The web app, on a computer |
 | `roomplan` | The program for the command line. `roomplan setup` asks for the trip, and `roomplan solve` gives the rooms. |
 
-[Roomplan usage](docs/usage.md) describes both. A developer can also [build](docs/usage.md#build) Roomplan from the code
-and [release](docs/releasing.md) a new version.
+[Roomplan usage](docs/usage.md) describes both. 
+
+A developer can also [build](docs/usage.md#build) Roomplan from the code and [release](docs/releasing.md) a new version.
 
 <img src="docs/roomplan-web.png" width="300" alt="The rooms of the first hotel on a phone, with the roommates of Kai">
 
