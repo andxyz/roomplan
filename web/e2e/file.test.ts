@@ -44,9 +44,9 @@ test('the page asks before it replaces changes', async ({ page }) => {
 	await openPlan(page, '../testdata/example.toml');
 	await expect.poll(() => questions).toBe(1);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Students');
-	await openPlan(page, '../testdata/example.toml');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Winter trip');
-	await openPlan(page, '../testdata/example.toml');
+	await openPlan(page, '../testdata/example-rooms.toml');
+	await expect(page.getByText('Everyone gets new roommates')).toBeVisible();
+	await Promise.all([page.waitForResponse('**/api/read'), openPlan(page, '../testdata/example-rooms.toml')]);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Winter trip');
 	expect(questions).toBe(2);
 });
