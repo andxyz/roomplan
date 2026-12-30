@@ -1,9 +1,8 @@
 import { readHotels, readStudents, readText } from './roster.ts';
+import { findProblems, type Step } from './problems.ts';
 import { cleanName, nameKey, newPlan, plural, type Plan } from './plan.ts';
 
 const storageKey = 'roomplan';
-
-export type Step = 'trip' | 'students' | 'hotels' | 'rooms';
 
 type Note = { step: Step; text: string; bad?: boolean; before?: Plan; after: string };
 
@@ -12,6 +11,8 @@ export class Trip {
 	#note = $state.raw<Note | null>(null);
 	// An edit after the note makes it old. Undo would then also remove that edit.
 	note = $derived(this.#note?.after === JSON.stringify(this.plan) ? this.#note : null);
+
+	problems = $derived(findProblems(this.plan));
 
 	constructor() {
 		const copy = sessionStorage.getItem(storageKey); // a phone can reload a tab in the background

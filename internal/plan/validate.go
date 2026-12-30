@@ -37,9 +37,11 @@ func (p *Plan) ValidateStudents() error {
 	}
 	var problems []error
 	seen := map[string]bool{}
-	for _, name := range p.Students {
+	for i, name := range p.Students {
 		key := NameKey(name)
-		if seen[key] {
+		if key == "" {
+			problems = append(problems, fmt.Errorf("student %d has no name", i+1))
+		} else if seen[key] {
 			problems = append(problems, fmt.Errorf("student %q is in the list more than once", name))
 		}
 		seen[key] = true
@@ -54,7 +56,9 @@ func (p *Plan) ValidateHotels() error {
 	var problems []error
 	seen := map[string]bool{}
 	for i, h := range p.Hotels {
-		if seen[h.Name] {
+		if strings.TrimSpace(h.Name) == "" {
+			problems = append(problems, fmt.Errorf("hotel %d has no name", i+1))
+		} else if seen[h.Name] {
 			problems = append(problems, fmt.Errorf("hotel %q is in the plan more than once", h.Name))
 		}
 		seen[h.Name] = true

@@ -5,6 +5,7 @@
 	import HotelCard from '#lib/components/HotelCard.svelte';
 	import ImportButton from '#lib/components/ImportButton.svelte';
 	import StepNote from '#lib/components/StepNote.svelte';
+	import StepProblems from '#lib/components/StepProblems.svelte';
 	import { trip } from '#lib/trip.svelte.ts';
 
 	let cards: HTMLElement;
@@ -46,5 +47,7 @@
 	text="A CSV with one row for each room size in a hotel."
 	{example}
 />
+
+<StepProblems step="hotels" />
 
 <a href={resolve('/rooms')} class="primary-button w-full max-w-89.5">Put students in rooms</a>

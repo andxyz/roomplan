@@ -110,6 +110,8 @@ func TestValidate(t *testing.T) {
 		{"seed characters", func(p *Plan) { p.Seed = "K7M2XQ" }, `seed "K7M2XQ"`},
 		{"no students", func(p *Plan) { p.Students = nil }, "no students"},
 		{"same student", func(p *Plan) { p.Students[2] = " AVERY " }, `student " AVERY " is in the list more than once`},
+		{"student without a name", func(p *Plan) { p.Students[1] = " " }, "student 2 has no name"},
+		{"hotel without a name", func(p *Plan) { p.Hotels[1].Name = "" }, "hotel 2 has no name"},
 		{"no hotels", func(p *Plan) { p.Hotels = nil }, "no hotels"},
 		{"same hotel", func(p *Plan) { p.Hotels[1].Name = "First hotel" }, `hotel "First hotel" is in the plan more than once`},
 		{"room size", func(p *Plan) { p.Hotels[0].Rooms[1].Size = 0 }, "size 0 and count 1"},

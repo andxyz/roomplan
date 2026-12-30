@@ -121,6 +121,7 @@ Validation reports all problems of a file in one pass. The rules are:
 - The plan has one student or more, and one hotel or more.
 - Student names are unique. The comparison ignores case and extra spaces.
 - Hotel names are unique in the plan.
+- Each student and each hotel has a name.
 - `size` and `count` are 1 or more.
 - Each hotel has at least as many beds as the plan has students. More beds than students is valid. This rule does not
   apply to a stayed hotel.

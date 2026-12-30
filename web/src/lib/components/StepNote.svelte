@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { trip, type Step } from '#lib/trip.svelte.ts';
+	import type { Step } from '#lib/problems.ts';
+	import { trip } from '#lib/trip.svelte.ts';
 
 	let { step }: { step: Step } = $props();
 

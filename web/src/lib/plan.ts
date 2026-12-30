@@ -30,6 +30,15 @@ export function repeatedKeys(names: string[]): Set<string> {
 
 export const bedsIn = (hotel: Hotel) => hotel.rooms.reduce((sum, { size, count }) => sum + size * count, 0);
 
+export const roomSizes = (hotel: Hotel) =>
+	hotel.rooms.flatMap(({ size, count }) => Array<number>(Math.max(0, count)).fill(size));
+
+// The same as Hotel.HasOutcome in Go: one list for each room, and no list is longer than its room.
+export function hasOutcome({ outcome = [], ...hotel }: Hotel): boolean {
+	const sizes = roomSizes(hotel);
+	return outcome.length > 0 && outcome.length === sizes.length && outcome.every((names, i) => names.length <= sizes[i]);
+}
+
 export function bedStatus(hotel: Hotel, students: number): string {
 	const beds = bedsIn(hotel);
 	if (!students) return plural(beds, 'bed');

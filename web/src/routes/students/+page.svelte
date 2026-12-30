@@ -4,6 +4,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import ImportButton from '#lib/components/ImportButton.svelte';
 	import StepNote from '#lib/components/StepNote.svelte';
+	import StepProblems from '#lib/components/StepProblems.svelte';
 	import { nameKey, repeatedKeys } from '#lib/plan.ts';
 	import { trip } from '#lib/trip.svelte.ts';
 
@@ -57,6 +58,7 @@
 		{/if}
 	</div>
 	<StepNote step="students" />
+	<StepProblems step="students" />
 </div>
 
 {#if students.length}
