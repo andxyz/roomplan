@@ -23,7 +23,7 @@ Get a new version:
 brew update && brew upgrade roomplan
 ```
 
-If you do not have Homebrew yet, follow the
+If you do not have Homebrew yet, or if macOS blocks Roomplan, follow the
 [step-by-step guide](https://github.com/andxyz/roomplan/blob/main/docs/install.md).
 
 The release workflow of `andxyz/roomplan` writes this file and the formula. Send a change to

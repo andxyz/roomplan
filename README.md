@@ -9,21 +9,44 @@ students keep getting new roommates from hotel to hotel.
 
 You need a Mac with an Apple chip (M1 or later) and macOS 15 or later.
 
-1. Install Homebrew, if you do not have it: download and open
-   [Homebrew.pkg](https://github.com/Homebrew/brew/releases/latest/download/Homebrew.pkg).
-2. Open the Terminal app, paste this line and press Enter. Press `y` when Homebrew asks if it can trust Roomplan.
+Open the Terminal app. Paste each command and press Enter.
+
+1. Install [Homebrew](https://brew.sh), if you do not have it. It asks for the password of your Mac, and it can take some
+   minutes.
+
+   ```sh
+   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+   ```
+
+2. One time only: add Homebrew to your `PATH`, so that Terminal finds the programs. These lines are for `zsh`, the standard
+   shell of the Terminal app.
+
+   ```sh
+   echo 'eval "$(/opt/homebrew/bin/brew shellenv zsh)"' >> ~/.zprofile
+   eval "$(/opt/homebrew/bin/brew shellenv zsh)"
+   ```
+
+3. Install Roomplan. Press `y` when Homebrew asks if it can trust Roomplan.
 
    ```sh
    brew install andxyz/tap/roomplan
    ```
 
-3. Start Roomplan. It opens in your browser.
+4. Remove the download mark of macOS, so that macOS does not block the two programs. The command shows nothing if all is
+   well.
+
+   ```sh
+   sudo xattr -dr com.apple.quarantine /opt/homebrew/bin/roomplan /opt/homebrew/bin/roomplan_web
+   ```
+
+5. Start Roomplan. It opens in your browser.
 
    ```sh
    roomplan_web
    ```
 
-To get a new version later, run `brew update && brew upgrade roomplan`.
+Next time, only step 5 is necessary. To get a new version later, run `brew update && brew upgrade roomplan`, and then step 4
+again.
 
 The [install guide](docs/install.md) explains each step for a person who is not a programmer. It also says how to remove
 Roomplan and what to do if something goes wrong.

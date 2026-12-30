@@ -557,15 +557,16 @@ After this commit, a person who is not a programmer can install, start, update a
 
 - New `docs/install.md`, with these parts:
   1. What you need: a Mac with Apple silicon, macOS 15 or later, and the password of the Mac.
-  2. Install Homebrew: download `Homebrew.pkg` from <https://github.com/Homebrew/brew/releases/latest>, open it, and
-     follow its steps. Then open a new Terminal window.
+  2. Install Homebrew with the install line of <https://brew.sh>, and add it to the `PATH` of `zsh` in `~/.zprofile`.
   3. Install Roomplan: paste `brew install andxyz/tap/roomplan`, and press `y` at the trust question.
-  4. Start Roomplan: type `roomplan_web`. The browser opens. Close the Terminal window to stop Roomplan.
-  5. Get a new version: `brew update`, then `brew upgrade roomplan`.
-  6. Remove Roomplan: `brew uninstall roomplan`. Delete the folder `~/Library/Application Support/roomplan` to delete
+  4. Remove the quarantine mark with `sudo xattr -dr`. Homebrew installs a program as a read-only file, so the command
+     needs `sudo`. A test found no such mark, so this step is for safety.
+  5. Start Roomplan: type `roomplan_web`. The browser opens. Close the Terminal window to stop Roomplan.
+  6. Get a new version: `brew update`, then `brew upgrade roomplan`.
+  7. Remove Roomplan: `brew uninstall roomplan`. Delete the folder `~/Library/Application Support/roomplan` to delete
      the saved rooms and the names in them.
-  7. If something goes wrong: `command not found: brew`, a port that is in use, and a macOS older than 15.
-- `README.md`: a section "Install" with the two commands and a link to the guide.
+  8. If something goes wrong: a program that Terminal does not find, a program that macOS blocks, and a port in use.
+- `README.md`: a section "Install" with the commands and a link to the guide.
 - The `README.md` of the tap: the same two commands and the link.
 - `docs/usage.md`: the section "Build" says that Homebrew is the install for a user, and mise is for a developer.
 
