@@ -27,12 +27,10 @@ tools = { uv = "0.13.12" }
 run = "uv run --script tools/verify_solver.py"
 
 [tasks.web]
-description = "Build and start the web app"
-depends = ["build", "web_build"]
-dir = "web"
-tools = { node = "26.7.0" }
-env = { HOST = "0.0.0.0", ROOMPLAN_BIN = "{{config_root}}/bin/roomplan", ROOMPLAN_DB = "{{get_env(name='ROOMPLAN_DB', default=config_root ~ '/roomplan.db')}}" }
-run = "node start.ts"
+description = "Build and start the web app, also for a phone on the same network"
+depends = ["web_build"]
+env = { ROOMPLAN_DB = "{{get_env(name='ROOMPLAN_DB', default=config_root ~ '/roomplan.db')}}" }
+run = "bin/roomplan_web --host 0.0.0.0 --port ${PORT:-3000}"
 
 [tasks.web_setup]
 description = "Install the packages of the web app"
@@ -41,19 +39,25 @@ tools = { node = "26.7.0", pnpm = "12.29.0" }
 run = "pnpm install --frozen-lockfile"
 
 [tasks.web_dev]
-description = "Start the dev server of the web app"
-depends = ["build", "web_setup"]
-dir = "web"
-tools = { node = "26.7.0", pnpm = "12.29.0" }
-env = { ROOMPLAN_BIN = "{{config_root}}/bin/roomplan", ROOMPLAN_DB = "{{get_env(name='ROOMPLAN_DB', default=config_root ~ '/roomplan.db')}}" }
-run = "pnpm run dev --host 0.0.0.0"
-
-[tasks.web_build]
-description = "Build the web app to web/build"
+description = "Start the dev server of the web app and its API"
 depends = ["web_setup"]
 dir = "web"
 tools = { node = "26.7.0", pnpm = "12.29.0" }
-run = "pnpm run build"
+env = { ROOMPLAN_DB = "{{get_env(name='ROOMPLAN_DB', default=config_root ~ '/roomplan.db')}}" }
+run = [
+  "go build -o ../bin/roomplan_web_dev ../cmd/roomplan_web",
+  "trap 'kill $!' EXIT; ../bin/roomplan_web_dev --no-open --port 7667 & pnpm run dev --host 0.0.0.0",
+]
+
+[tasks.web_build]
+description = "Build bin/roomplan_web with the web app in it"
+depends = ["web_setup"]
+dir = "web"
+tools = { node = "26.7.0", pnpm = "12.29.0" }
+run = [
+  "pnpm run build",
+  "go build -tags embed_web -o ../bin/roomplan_web ../cmd/roomplan_web",
+]
 
 [tasks.web_lint_only]
 description = "Check the format, the lint rules and the types of the web app"
@@ -82,6 +86,23 @@ depends = ["build", "web_build", "web_setup_browser"]
 dir = "web"
 tools = { node = "26.7.0", pnpm = "12.29.0" }
 run = "pnpm run test:browser"
+
+[tasks.dist]
+description = "Build the files of a release to dist"
+depends = ["web_build"]
+env = { GOOS = "darwin", GOARCH = "arm64", CGO_ENABLED = "0", COPYFILE_DISABLE = "1" } # tar then adds no macOS metadata
+run = [
+  "rm -rf dist",
+  "go build -trimpath -o dist/bin/roomplan ./cmd/roomplan",
+  "go build -trimpath -tags embed_web -o dist/bin/roomplan_web ./cmd/roomplan_web",
+  "tar -czf dist/roomplan_darwin_arm64.tar.gz LICENSE -C dist/bin roomplan",
+  "tar -czf dist/roomplan_web_darwin_arm64.tar.gz LICENSE -C dist/bin roomplan_web",
+  "cd dist && shasum -a 256 *.tar.gz > checksums.txt",
+]
+
+[tasks.formula]
+description = "Write the Homebrew formula of the version in dist to dist/roomplan.rb"
+run = """tools/formula.sh "$(go version -m dist/bin/roomplan | awk '$1 == "mod" { print $3 }')\"""" # also works on Linux
 
 [tasks.test_everything]
 description = "Run all checks of the Go code and of the web app"

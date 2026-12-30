@@ -1,0 +1,63 @@
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  release:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # go build reads the version from the tag
+          persist-credentials: false
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          cache: false
+      - run: mise run dist
+      - run: mise run formula
+      - name: Compare the version of the programs with the tag
+        run: grep --fixed-strings "/download/$TAG/" dist/roomplan.rb
+      - name: Create the GitHub Release, or replace its files in a second run
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" --clobber dist/*.tar.gz dist/checksums.txt
+          else
+            gh release create "$TAG" --verify-tag --generate-notes --title "$TAG" dist/*.tar.gz dist/checksums.txt
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: andxyz/homebrew-tap
+          ssh-key: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
+          path: dist/homebrew-tap
+      - name: Update the tap
+        working-directory: dist/homebrew-tap
+        run: |
+          mkdir -p Formula
+          cp ../roomplan.rb Formula/roomplan.rb
+          cp ../../packaging/homebrew/README.md README.md
+          git add Formula/roomplan.rb README.md
+          if git diff --cached --quiet; then
+            echo "The tap already has these files."
+            exit
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --message "roomplan ${TAG#v}"
+          git push

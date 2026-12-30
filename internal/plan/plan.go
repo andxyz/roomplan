@@ -174,10 +174,14 @@ func (p *Plan) Save(path string, replace bool) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintln(f, "# roomplan plan file. Edit the students and the rooms, then run: roomplan solve <file>")
-	enc := toml.NewEncoder(f)
+	return errors.Join(p.Write(f), f.Close())
+}
+
+func (p *Plan) Write(w io.Writer) error {
+	fmt.Fprintln(w, "# roomplan plan file. Edit the students and the rooms, then run: roomplan solve <file>")
+	enc := toml.NewEncoder(w)
 	enc.Indent = ""
-	return errors.Join(enc.Encode(p), f.Close())
+	return enc.Encode(p)
 }
 
 func (p *Plan) FileName() string {

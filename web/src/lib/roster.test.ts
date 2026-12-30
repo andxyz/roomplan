@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test } from 'vitest';
 import { readHotels, readStudents, readText } from './roster.ts';
+import { bin } from './test/cli.ts';
 
 // The first cases are those of internal/roster/roster_test.go.
 
@@ -58,7 +59,7 @@ test('error: not UTF-8', () => {
 });
 
 test('the templates of the CLI read back', () => {
-	const template = (kind: string) => execFileSync('../bin/roomplan', ['template', kind], { encoding: 'utf8' });
+	const template = (kind: string) => execFileSync(bin, ['template', kind], { encoding: 'utf8' });
 	expect(students(template('students'))).toEqual(['Avery Example', 'Blake Example']);
 	expect(readHotels(template('hotels')).map((h) => [h.name, h.rooms.length])).toEqual([
 		['First hotel', 2],

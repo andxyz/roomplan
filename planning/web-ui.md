@@ -3,6 +3,9 @@
 This plan divides the web app into 20 tasks, T1 to T20. Each task is one commit that an agent can complete and a
 person can review.
 
+The Node.js server of this plan no longer exists. A Go server has its place since task DX5 of
+[`release-ease-of-use.md`](release-ease-of-use.md).
+
 ## Checklist
 
 - [x] T0. This plan

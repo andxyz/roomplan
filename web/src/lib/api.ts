@@ -1,3 +1,5 @@
+export const noAnswer = 'The Roomplan server gives no answer. Is it still running?';
+
 export async function post<T>(path: string, body: unknown): Promise<T> {
 	let response: Response;
 	try {
@@ -7,7 +9,7 @@ export async function post<T>(path: string, body: unknown): Promise<T> {
 			body: JSON.stringify(body)
 		});
 	} catch {
-		throw new Error('The Roomplan server gives no answer. Is it still running?');
+		throw new Error(noAnswer);
 	}
 	if (response.ok) return (await response.json()) as T;
 	if (response.status === 422) throw new Error(((await response.json()) as { lines: string[] }).lines.join('\n'));
