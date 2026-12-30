@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export const exampleStudents =
 	'Avery Blake Casey Devon Emery Finley Gray Harper Indigo Jordan Kai Logan Morgan Noel Oakley Parker Quinn Riley Sage Taylor Winter'.split(
@@ -12,4 +12,31 @@ export async function paste(input: Locator, text: string) {
 		clipboardData.setData('text/plain', text);
 		element.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
 	}, text);
+}
+
+export const exampleHotels: Record<string, [count: number, size: number][]> = {
+	'First hotel': [
+		[10, 2],
+		[1, 1]
+	],
+	'Second hotel': [
+		[6, 2],
+		[3, 3]
+	],
+	'Third hotel': [[7, 3]]
+};
+
+export async function enterHotels(page: Page, hotels = exampleHotels) {
+	for (const [name, rooms] of Object.entries(hotels)) {
+		await page.getByRole('button', { name: 'Add a hotel' }).click();
+		const card = page.getByRole('article').last();
+		await expect(card.getByPlaceholder('Hotel name')).toBeFocused();
+		await page.keyboard.type(name);
+		for (const [i, [count, size]] of rooms.entries()) {
+			if (i > 0) await card.getByRole('button', { name: 'Add a room size' }).click();
+			const group = card.getByRole('group').nth(i);
+			await group.getByLabel('Number of rooms').fill(String(count));
+			await group.getByLabel('Number of beds in each room').fill(String(size));
+		}
+	}
 }

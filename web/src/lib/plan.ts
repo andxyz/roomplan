@@ -28,6 +28,16 @@ export function repeatedKeys(names: string[]): Set<string> {
 	return new Set(keys.filter((key, i) => keys.indexOf(key) !== i));
 }
 
+export const bedsIn = (hotel: Hotel) => hotel.rooms.reduce((sum, { size, count }) => sum + size * count, 0);
+
+export function bedStatus(hotel: Hotel, students: number): string {
+	const beds = bedsIn(hotel);
+	if (!students) return plural(beds, 'bed');
+	const spare = beds - students;
+	const rest = spare < 0 ? `${-spare} more needed` : spare > 0 ? `${spare} spare` : 'none spare';
+	return `${plural(beds, 'bed')} for ${plural(students, 'student')}, ${rest}`;
+}
+
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export function newSeed(): string {

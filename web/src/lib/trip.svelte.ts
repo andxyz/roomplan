@@ -38,6 +38,22 @@ export class Trip {
 		this.#change('students', `Removed ${count}.`, () => (this.plan.students = []));
 	}
 
+	addHotel() {
+		this.plan.hotels.push({ name: '', rooms: [{ size: 2, count: 1 }] });
+	}
+
+	moveHotel(from: number, to: number) {
+		this.plan.hotels.splice(to, 0, ...this.plan.hotels.splice(from, 1));
+	}
+
+	removeHotel(i: number) {
+		this.#change('hotels', `Removed ${this.hotelName(i)}.`, () => this.plan.hotels.splice(i, 1));
+	}
+
+	hotelName(i: number): string {
+		return cleanName(this.plan.hotels[i].name) || `hotel ${i + 1}`;
+	}
+
 	#change(step: Step, text: string, edit: () => void) {
 		const before = $state.snapshot(this.plan);
 		edit();

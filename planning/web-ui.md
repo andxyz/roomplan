@@ -269,7 +269,7 @@ The app: the base
 The steps of the input
 
 - [x] T9. The Students step
-- [ ] T10. The Hotels step
+- [x] T10. The Hotels step
 - [ ] T11. Students and hotels from a file
 - [ ] T12. The problems of a plan, each with a Fix button
 - [ ] T13. Download and open a plan file

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest';
-import { nameKey, repeatedKeys } from './plan.ts';
+import { bedStatus, nameKey, repeatedKeys, type Hotel } from './plan.ts';
 import { Trip } from './trip.svelte.ts';
 
 let trip: Trip;
@@ -52,5 +52,33 @@ describe('students', () => {
 	test('repeated names ignore case and spaces, and names without text', () => {
 		const repeated = repeatedKeys(['Avery', ' AVERY', 'Mary Ann', 'mary  ann', 'Blake', '', ' ']);
 		expect([...repeated]).toEqual([nameKey('Avery'), nameKey('Mary Ann')]);
+	});
+});
+
+describe('hotels', () => {
+	const hotel = (name: string, ...rooms: [count: number, size: number][]): Hotel => ({
+		name,
+		rooms: rooms.map(([count, size]) => ({ count, size }))
+	});
+
+	test.each([
+		[hotel('First', [10, 2], [1, 1]), 21, '21 beds for 21 students, none spare'],
+		[hotel('Second', [5, 2], [3, 3]), 22, '19 beds for 22 students, 3 more needed'],
+		[hotel('Third', [8, 3]), 1, '24 beds for 1 student, 23 spare'],
+		[hotel('Fourth', [1, 1]), 0, '1 bed'],
+		[hotel('Fifth', [0, 2]), 2, '0 beds for 2 students, 2 more needed']
+	])('the status of %j for %i students', (hotel, students, want) => {
+		expect(bedStatus(hotel, students)).toBe(want);
+	});
+
+	test('a hotel moves, and undo brings a removed hotel back', () => {
+		trip.plan.hotels = [hotel('First', [1, 2]), hotel('', [1, 2]), hotel('Third', [1, 2])];
+		const names = () => trip.plan.hotels.map((h) => h.name);
+		trip.moveHotel(2, 1);
+		expect(names()).toEqual(['First', 'Third', '']);
+		trip.removeHotel(2);
+		expect(trip.note?.text).toBe('Removed hotel 3.');
+		trip.undo();
+		expect(names()).toEqual(['First', 'Third', '']);
 	});
 });
