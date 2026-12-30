@@ -21,7 +21,7 @@ The web app without Node.js at run time
 The release
 
 - [x] DX6. `mise run dist` makes the two archives
-- [ ] DX7. GitHub runs the checks on each pull request
+- [x] DX7. GitHub runs the checks on each pull request
 - [ ] DX8. A version tag makes a GitHub Release
 
 Homebrew

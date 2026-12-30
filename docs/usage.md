@@ -21,7 +21,7 @@ Developers also use these tasks:
 | `mise run web_lint_only` | Check the format, the lint rules and the types of the web app |
 | `mise run web_test` | Run the unit tests of the web app. Some of them call `bin/roomplan`. |
 | `mise run web_test_browser` | Run the browser tests on the built web app, on a phone size and on a desktop size |
-| `mise run test_everything` | Run all checks of the Go code and of the web app |
+| `mise run test_everything` | Run all checks of the Go code and of the web app. GitHub runs this task for each pull request. |
 | `mise run dist` | Build the two archives of a release, for a Mac with Apple silicon, to `dist` |
 | `mise run verify_solver` | Check the solver with OR-Tools CP-SAT. See [Solver verification](solver-verification.md). |
 
