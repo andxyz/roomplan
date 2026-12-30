@@ -50,9 +50,10 @@ Roomplan has two programs, and both use the same plan files:
 | `roomplan_web` | The web app, on a computer |
 | `roomplan` | The program for the command line. `roomplan setup` asks for the trip, and `roomplan solve` gives the rooms. |
 
-[Roomplan usage](docs/usage.md) describes both. 
+[Roomplan usage](docs/developer-mise-usage.md) describes both. 
 
-A developer can also [build](docs/usage.md#build) Roomplan from the code and [release](docs/releasing.md) a new version.
+A developer can also [build](docs/developer-mise-usage.md#build) Roomplan from the code and
+[release](docs/developer-releasing.md) a new version.
 
 <img src="docs/roomplan-web.png" width="300" alt="The rooms of the first hotel on a phone, with the roommates of Kai">
 

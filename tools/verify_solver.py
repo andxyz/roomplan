@@ -2,7 +2,7 @@
 # requires-python = ">=3.12,<3.15"
 # dependencies = ["ortools==9.15.6755"]
 # ///
-"""Check the outcomes of `roomplan solve` with OR-Tools CP-SAT. See docs/solver-verification.md."""
+"""Check the outcomes of `roomplan solve` with OR-Tools CP-SAT. See docs/planning/solver-verification.md."""
 
 import json
 import math

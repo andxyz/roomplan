@@ -524,13 +524,13 @@ of hotel 1 and counts them as history. It solves hotel 2 and the later hotels wi
 
 ## The web app
 
-`web/` holds a SvelteKit app for the same work in a browser. [`planning/web-ui.md`](../planning/web-ui.md) has its design,
-and [`docs/usage.md`](usage.md#web-app) says how to start it.
+`web/` holds a SvelteKit app for the same work in a browser. [`web-ui.md`](web-ui.md) has its design,
+and [`docs/developer-mise-usage.md`](../developer-mise-usage.md#web-app) says how to start it.
 
 The app runs on the computer of the teacher. The program `roomplan_web` holds the pages and a Go server, which is in
 `internal/server`. The server runs the commands of `internal/cli` in its own process. It uses `validate -` to read a plan
 file, and `solve -` with `--reroll` or `--save` for the rooms. These commands are the only solver, and the only code that
-opens the history store. [`planning/release-ease-of-use.md`](../planning/release-ease-of-use.md) has this design.
+opens the history store. [`release-ease-of-use.md`](release-ease-of-use.md) has this design.
 
 The app calls a server and does not load a wasm build, because the history store needs the SQLite file on disk.
 `modernc.org/sqlite` does not build for `js/wasm`. A wasm preview without history stays possible, because

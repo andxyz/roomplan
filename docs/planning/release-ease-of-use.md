@@ -626,7 +626,7 @@ DX1 to DX12 have their commits. DX13 is open. No workflow has run on GitHub yet,
 These steps are left, and only the developer can do them:
 
 1. Merge the pull request. Its check is the proof of DX7.
-2. Do "Set up the tap one time" of [`docs/releasing.md`](../docs/releasing.md).
+2. Do "Set up the tap one time" of [`docs/developer-releasing.md`](../developer-releasing.md).
 3. Push the tag `v0.1.0`. This is the proof of DX8, DX9 and DX10. The workflow writes the first formula too, so the tap
    needs no formula by hand, and the trial releases `v0.0.1` to `v0.0.3` are not necessary.
 4. Do the checks by hand of "Checks", on the Mac of the teacher.

@@ -3,7 +3,7 @@
 ## Install
 
 `brew install andxyz/tap/roomplan` installs `roomplan` and `roomplan_web` on a Mac with Apple silicon. The
-[install guide](install.md) has each step. Homebrew also installs the completions for fish, zsh and bash.
+[install guide](../README.md#install) has each step. Homebrew also installs the completions for fish, zsh and bash.
 
 ## Build
 
@@ -31,9 +31,9 @@ Developers also use these tasks:
 | `mise run test_everything` | Run all checks of the Go code and of the web app. GitHub runs this task for each pull request. |
 | `mise run dist` | Build the two archives of a release, for a Mac with Apple silicon, to `dist` |
 | `mise run formula` | Write the Homebrew formula for the version in `dist` to `dist/roomplan.rb` |
-| `mise run verify_solver` | Check the solver with OR-Tools CP-SAT. See [Solver verification](solver-verification.md). |
+| `mise run verify_solver` | Check the solver with OR-Tools CP-SAT. See [Solver verification](planning/solver-verification.md). |
 
-[Release Roomplan](releasing.md) says how to make a new version.
+[Release Roomplan](developer-releasing.md) says how to make a new version.
 
 ## Fish completion
 
