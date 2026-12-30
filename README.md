@@ -15,3 +15,7 @@ A class trip often stays at more than one hotel. At each hotel, the teacher want
 different classmates. The hotels do not help: one has rooms for two, the next has rooms for three.
 
 A teacher who does this by hand needs a lot of time. It is also easy to put the same two students together twice.
+
+## License
+
+Roomplan uses the [MIT License](LICENSE).
