@@ -3,6 +3,45 @@
 This plan divides the web app into 20 tasks, T1 to T20. Each task is one commit that an agent can complete and a
 person can review.
 
+## Checklist
+
+- [x] T0. This plan
+
+The CLI: the plan file holds all of a trip
+
+- [x] T1. `draft = true` marks an unfinished plan file
+- [x] T2. `roomplan validate` reads standard input and prints JSON
+- [x] T3. The plan file holds the rooms
+- [x] T4. `solve` keeps the rooms of the file, and `stayed = true` makes them final
+- [x] T5. A save follows the trip when its name changes
+
+The app: the base
+
+- [x] T6. A SvelteKit app in `web/`, with the look and the mise tasks
+- [x] T7. The server calls `roomplan`
+- [x] T8. The trip in the page, the step bar and the Trip step
+
+The steps of the input
+
+- [x] T9. The Students step
+- [x] T10. The Hotels step
+- [x] T11. Students and hotels from a file
+- [x] T12. The problems of a plan, each with a Fix button
+- [x] T13. Download and open a plan file
+
+The rooms
+
+- [x] T14. The Rooms step: names on beds
+- [x] T15. The roommates of a student
+- [x] T16. Reshuffle and Save
+- [x] T17. Stays that are over
+- [x] T18. A new trip, also with the same students
+
+The end
+
+- [x] T19. `mise run web` starts the app
+- [x] T20. The docs, the full check and the result
+
 ## Context
 
 A teacher takes a class on a trip with several hotels, often a few weeks apart. At each hotel, the students share a room
@@ -249,43 +288,6 @@ review can stop at any of them.
   commit.
 - The commit message gives the reason for the change. The commit also ticks the box of its task in this file.
 - A screen task compares the app with its artboard at 390 px and at 1280 px.
-
-- [x] T0. This plan
-
-The CLI: the plan file holds all of a trip
-
-- [x] T1. `draft = true` marks an unfinished plan file
-- [x] T2. `roomplan validate` reads standard input and prints JSON
-- [x] T3. The plan file holds the rooms
-- [x] T4. `solve` keeps the rooms of the file, and `stayed = true` makes them final
-- [x] T5. A save follows the trip when its name changes
-
-The app: the base
-
-- [x] T6. A SvelteKit app in `web/`, with the look and the mise tasks
-- [x] T7. The server calls `roomplan`
-- [x] T8. The trip in the page, the step bar and the Trip step
-
-The steps of the input
-
-- [x] T9. The Students step
-- [x] T10. The Hotels step
-- [x] T11. Students and hotels from a file
-- [x] T12. The problems of a plan, each with a Fix button
-- [x] T13. Download and open a plan file
-
-The rooms
-
-- [x] T14. The Rooms step: names on beds
-- [x] T15. The roommates of a student
-- [x] T16. Reshuffle and Save
-- [x] T17. Stays that are over
-- [x] T18. A new trip, also with the same students
-
-The end
-
-- [x] T19. `mise run web` starts the app
-- [x] T20. The docs, the full check and the result
 
 ### T1. `draft = true` marks an unfinished plan file
 
