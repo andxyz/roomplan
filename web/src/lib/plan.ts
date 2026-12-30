@@ -23,6 +23,13 @@ export const cleanName = (name: string) => name.trim().split(/\s+/).join(' ');
 // The same as plan.NameKey in Go, which maps each character alone: `İ` is `i`, and `Σ` is always `σ`.
 export const nameKey = (name: string) => [...cleanName(name)].map((c) => [...c.toLowerCase()][0]).join('');
 
+export function repeatedKeys(names: string[]): Set<string> {
+	const keys = names.map(nameKey).filter(Boolean);
+	return new Set(keys.filter((key, i) => keys.indexOf(key) !== i));
+}
+
+export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
 export function newSeed(): string {
 	const alphabet = '0123456789abcdefghjkmnpqrstvwxyz'; // as plan.NewSeed: no i, l, o or u
 	return Array.from(crypto.getRandomValues(new Uint8Array(6)), (byte) => alphabet[byte % alphabet.length]).join('');

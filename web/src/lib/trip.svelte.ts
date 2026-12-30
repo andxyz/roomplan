@@ -1,9 +1,16 @@
-import { newPlan, type Plan } from './plan.ts';
+import { cleanName, nameKey, newPlan, plural, type Plan } from './plan.ts';
 
 const storageKey = 'roomplan';
 
+export type Step = 'trip' | 'students' | 'hotels' | 'rooms';
+
+type Note = { step: Step; text: string; before?: Plan; after: string };
+
 export class Trip {
 	plan = $state<Plan>(newPlan());
+	#note = $state.raw<Note | null>(null);
+	// An edit after the note makes it old. Undo would then also remove that edit.
+	note = $derived(this.#note?.after === JSON.stringify(this.plan) ? this.#note : null);
 
 	constructor() {
 		const copy = sessionStorage.getItem(storageKey); // a phone can reload a tab in the background
@@ -12,6 +19,38 @@ export class Trip {
 
 	store() {
 		sessionStorage.setItem(storageKey, JSON.stringify({ plan: this.plan }));
+	}
+
+	addStudents(names: string[]) {
+		names = names.map(cleanName).filter(Boolean);
+		this.#change('students', `Added ${plural(names.length, 'name')}.`, () => this.plan.students.push(...names));
+	}
+
+	pasteStudents(text: string): boolean {
+		const lines = text.split(/\r?\n/).filter((line) => line.trim());
+		if (lines.length < 2) return false; // the input takes one name as it is
+		this.addStudents(nameKey(lines[0]) === 'name' ? lines.slice(1) : lines);
+		return true;
+	}
+
+	removeStudents() {
+		const count = plural(this.plan.students.length, 'student');
+		this.#change('students', `Removed ${count}.`, () => (this.plan.students = []));
+	}
+
+	#change(step: Step, text: string, edit: () => void) {
+		const before = $state.snapshot(this.plan);
+		edit();
+		this.#note = { step, text, before, after: JSON.stringify(this.plan) };
+	}
+
+	undo() {
+		if (this.note?.before) this.plan = this.note.before;
+		this.dismiss();
+	}
+
+	dismiss() {
+		this.#note = null;
 	}
 }
 

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import '../app.css';
+	import { afterNavigate } from '$app/navigation';
 	import favicon from '#lib/assets/favicon.svg';
 	import StepBar from '#lib/components/StepBar.svelte';
 	import { trip } from '#lib/trip.svelte.ts';
@@ -8,6 +9,7 @@
 	let { data, children }: LayoutProps = $props();
 
 	$effect(() => trip.store());
+	afterNavigate(() => trip.dismiss());
 </script>
 
 <svelte:head>

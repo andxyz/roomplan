@@ -26,6 +26,10 @@
 	@apply inline-flex h-11 cursor-pointer items-center justify-center rounded-lg border border-primary bg-white px-4 font-semibold whitespace-nowrap text-primary;
 }
 
+@utility icon-button {
+	@apply inline-flex size-11 flex-none cursor-pointer items-center justify-center rounded-lg text-muted disabled:cursor-default disabled:opacity-35;
+}
+
 @utility field-label {
 	@apply flex min-w-0 flex-col gap-1.5 font-semibold;
 }
