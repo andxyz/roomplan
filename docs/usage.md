@@ -251,12 +251,26 @@ The web app does the same work as `roomplan setup` and `roomplan solve` in a bro
 SvelteKit app in `web/`. The mise tasks install the correct versions of Node.js and pnpm. A build of `roomplan` does not
 need them.
 
-| Task | Effect |
-|---|---|
-| `mise run web_dev` | Start the dev server on port 5173, also for other devices on the network |
-| `mise run web_build` | Build the app to `web/build` |
-| `mise run web_setup` | Install the packages of the app. The other tasks do this for you. |
-| `mise run web_setup_browser` | Download the browser for `web_test_browser`, which also does this for you |
+Start the app from the folder of the repository:
+
+```sh
+mise run web
+```
+
+The task builds `roomplan` and the app. It then prints the address for this computer and the address for a phone:
+
+```text
+On this computer: http://localhost:3000
+On your phone:    http://192.168.1.20:3000
+```
+
+The phone must be on the same network as the computer. A computer with a VPN or a virtual machine has more than one
+address. Try them in turn. If the phone cannot open any address, check the firewall of the computer. Press Ctrl+C to stop
+the app.
+
+The app has no login, and each device on the network can open it. Use it on a network that you trust.
+
+### Work with the app
 
 The app stores no trip. **Download plan file** writes the trip to a plan file, which is the only save. It works on each
 step, also for a trip that is not finished. The file is then a [draft](#drafts). To continue later, select **Open plan
@@ -275,10 +289,31 @@ replaces that trip.
 **Import a file** on the Students step and on the Hotels step reads the same files as `setup`. See
 [`roomplan template`](#roomplan-template-studentshotels) for the formats.
 
-The server of the app starts the `roomplan` program for each request. It reads two environment variables, and it does not
-start without them. `mise run web_dev` sets both.
+### Where the names of the students are
+
+| Place | Holds |
+|---|---|
+| The plan files that you download | The trip and its rooms. Delete the file to delete the trip. |
+| The history store on the computer that runs the app | The rooms of each saved trip |
+| The browser tab | The trip in work, until you close the tab |
+
+The browser sends the trip to the app on your computer, and to no other place.
+
+### Settings of the app
+
+The server of the app starts the `roomplan` program for each request. The mise tasks set these environment variables:
 
 | Variable | Meaning |
 |---|---|
-| `ROOMPLAN_BIN` | The path of the `roomplan` program. `web_dev` uses `bin/roomplan`. |
-| `ROOMPLAN_DB` | The path of the history store. `web_dev` uses `roomplan.db` in the folder of the repository, or your own value. |
+| `ROOMPLAN_BIN` | The path of the `roomplan` program. The tasks use `bin/roomplan`. |
+| `ROOMPLAN_DB` | The path of the history store. The tasks use `roomplan.db` in the folder of the repository, or your own value. |
+| `PORT` | The port of `mise run web`. The default is 3000. |
+
+These tasks are for a developer of the app:
+
+| Task | Effect |
+|---|---|
+| `mise run web_dev` | Start the dev server on port 5173, also for other devices on the network |
+| `mise run web_build` | Build the app to `web/build` |
+| `mise run web_setup` | Install the packages of the app. The other tasks do this for you. |
+| `mise run web_setup_browser` | Download the browser for `web_test_browser`, which also does this for you |

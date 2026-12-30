@@ -284,7 +284,7 @@ The rooms
 
 The end
 
-- [ ] T19. `mise run web` starts the app
+- [x] T19. `mise run web` starts the app
 - [ ] T20. The docs, the full check and the result
 
 ### T1. `draft = true` marks an unfinished plan file

@@ -19,7 +19,7 @@ export const test = base.extend<{ db: string }, { app: App }>({
 			const dir = mkdtempSync(join(tmpdir(), 'roomplan-'));
 			const db = join(dir, 'roomplan.db');
 			const port = await freePort();
-			const server = spawn(process.execPath, ['build'], {
+			const server = spawn(process.execPath, ['start.ts'], {
 				env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), ROOMPLAN_BIN: bin, ROOMPLAN_DB: db },
 				stdio: ['ignore', 'pipe', 'inherit']
 			});

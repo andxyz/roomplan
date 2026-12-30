@@ -26,6 +26,14 @@ depends = ["build"]
 tools = { uv = "0.13.12" }
 run = "uv run --script tools/verify_solver.py"
 
+[tasks.web]
+description = "Build and start the web app"
+depends = ["build", "web_build"]
+dir = "web"
+tools = { node = "26.7.0" }
+env = { HOST = "0.0.0.0", ROOMPLAN_BIN = "{{config_root}}/bin/roomplan", ROOMPLAN_DB = "{{get_env(name='ROOMPLAN_DB', default=config_root ~ '/roomplan.db')}}" }
+run = "node start.ts"
+
 [tasks.web_setup]
 description = "Install the packages of the web app"
 dir = "web"
