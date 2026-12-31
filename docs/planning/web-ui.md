@@ -656,7 +656,7 @@ Look at: the "Result" section.
 ## Result
 
 All 20 tasks are done. `mise run web` builds and starts the app, and it prints the address for a phone. See
-[Web app](../docs/usage.md#web-app).
+[Web app](../developer-mise-usage.md#web-app).
 
 Each line of "Done when" has a browser test, on a phone size and on a desktop size. These tests replace check 1. Checks 3,
 4 and 5 are done, in Chromium only. Check 2 is open: nobody has used the app on a real phone yet.
