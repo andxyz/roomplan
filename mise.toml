@@ -114,3 +114,6 @@ run = [
   { task = "web_test" },
   { task = "web_test_browser" },
 ]
+
+[env]
+LINEAR_PROJECT = "roomplan"
